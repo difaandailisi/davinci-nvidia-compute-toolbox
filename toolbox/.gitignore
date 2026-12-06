@@ -1,0 +1,16 @@
+# 运行产物 / 隐私 / 二进制（源码仓库不收）
+*.log
+*.pid
+*.flag
+launch-history.jsonl
+launch-last-result.txt
+quick-last-result.txt
+control-log.txt
+emergency-log.txt
+*.exe
+tools/python/
+GUI/bin/
+GUI/obj/
+_publish_tmp/
+*_backup*/
+*.bak
