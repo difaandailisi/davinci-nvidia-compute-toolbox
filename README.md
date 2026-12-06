@@ -18,6 +18,7 @@
 这是一份关于**无头计算卡（没有视频输出接口）跑达芬奇**的整理：一张 V100 负责算、一张显示卡负责显，两者错位就会弹出假的 "GPU memory is full"。本仓库收录完整的成因分析、解决方案、真实日志证据，以及一条 6–8 分钟科普视频的逐字稿与分镜。
 
 > 一句话定位：**FULL 不是病，是症状——"算"和"显"没握上手。**
+> 📌 **前提来源**：本仓库的原理整理建立在 [v100-resolve-blackscreen](https://github.com/difaandailisi/v100-resolve-blackscreen) 之上——那份仓库记录了 Tesla V100 配亮机卡在 Windows 下黑屏的成因与三种解法，是这里"假 FULL"分析的起点。
 > 整理自 B 站 UP 主「水芙的达芬奇」的三条视频，本仓库不发明方法，只做结构化整理与逐帧核对。
 
 ### 一、为什么无头计算卡会出现达芬奇 full 报错
@@ -83,6 +84,7 @@
 A hands-on collection about **running DaVinci Resolve on headless compute cards** (GPUs with no video output). One V100 does the computing, a display card does the drawing — when they are mismatched, Resolve pops up a fake "GPU memory is full". This repo documents the root cause, the fix, real log evidence, and the script/storyboard for a 6–8 minute explainer video.
 
 > In one line: **FULL is not the disease, it's a symptom — "compute" and "display" failed to shake hands.**
+> 📌 **Source**: This repo builds on [v100-resolve-blackscreen](https://github.com/difaandailisi/v100-resolve-blackscreen), which documents why Resolve goes black on a Tesla V100 with a display card on Windows and the three workarounds — the starting point for the "fake FULL" analysis here.
 > Condensed from three videos by Bilibili creator 水芙的达芬奇. This repo invents no method; it only structures and frame-checks the original material.
 
 ### 1. Why headless compute cards trigger the fake "GPU memory is full" error
