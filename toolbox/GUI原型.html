@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>达芬奇算力卡工具箱 · GUI 原型</title>
+<style>
+:root{
+  --bg:#0e1420; --panel:#151d2b; --card:#1b2534; --card-hi:#223044;
+  --border:#2a3a4f; --border-strong:#3a5170;
+  --text:#e8eef7; --dim:#93a4bb; --faint:#64748b;
+  --accent:#5ac8fa; --accent-bg:#153244;
+  --ok:#4ade80; --warn:#fbbf24; --off:#64748b; --err:#f87171;
+  --r:10px;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{
+  min-height:100vh;background:var(--bg);color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei","PingFang SC",sans-serif;
+  display:flex;align-items:flex-start;justify-content:center;padding:16px 18px;
+}
+.app{width:100%;max-width:1600px;background:var(--panel);border:1px solid var(--border);border-radius:14px;overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer;border:none;background:none}
+
+/* 标题栏 */
+.titlebar{display:flex;align-items:center;gap:13px;padding:15px 22px;border-bottom:1px solid var(--border)}
+.logo{width:38px;height:38px;border-radius:9px;background:var(--accent);color:#0a1420;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:800}
+.title-info{flex:1}
+.title-info h1{font-size:16px;font-weight:650;letter-spacing:.3px}
+.title-info p{font-size:11.5px;color:var(--dim);margin-top:3px}
+.win-dots{display:flex;gap:8px}
+.win-dots i{width:11px;height:11px;border-radius:50%;background:var(--border);display:block}
+
+/* 横幅 */
+.notice{display:flex;align-items:center;gap:11px;margin:16px 22px 0;padding:11px 14px;background:var(--card);border-left:3px solid var(--warn);border-radius:5px;font-size:12.5px;color:var(--warn)}
+.notice span{color:var(--dim)}
+.notice b{color:var(--warn);font-weight:600}
+.hw{margin:10px 22px 0;padding:13px 16px;background:var(--card);border:1px solid var(--border);border-radius:var(--r)}
+.hw-head{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:600;color:var(--ok)}
+.hw-head .tag{font-size:10px;color:var(--dim);font-weight:400;padding:2px 7px;border:1px solid var(--border);border-radius:4px}
+.hw-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:11px}
+.hw-item{border-left:2px solid var(--border-strong);padding-left:11px}
+.hw-item .k{font-size:10.5px;color:var(--faint)}
+.hw-item .v{font-size:12.5px;color:var(--text);margin-top:3px;font-weight:500}
+.hw-item .sub{font-size:10.5px;color:var(--dim);margin-top:2px}
+
+/* 主网格 */
+.main{display:grid;grid-template-columns:1.15fr .85fr;gap:18px;padding:18px 22px 20px}
+.section-label{font-size:10.5px;letter-spacing:1.3px;color:var(--faint);margin-bottom:10px;display:flex;align-items:center;gap:9px}
+.section-label::after{content:'';flex:1;height:1px;background:var(--border)}
+
+/* 功能按钮 */
+.hero{display:flex;align-items:center;gap:12px;width:100%;padding:14px 16px;background:var(--card);border:1px solid var(--border);border-radius:var(--r);text-align:left;margin-bottom:9px;transition:background .15s,border-color .15s,transform .15s}
+.hero:hover{background:var(--card-hi);border-color:var(--border-strong);transform:translateX(2px)}
+.hero.primary{background:var(--accent-bg);border-color:var(--accent)}
+.hero .ic{width:34px;height:34px;border-radius:8px;background:var(--panel);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;color:var(--accent);flex-shrink:0}
+.hero.primary .ic{background:var(--accent);border-color:var(--accent);color:#0a1420}
+.hero .body{flex:1}
+.hero .name{font-size:14px;font-weight:600;display:flex;align-items:center;gap:8px}
+.badge{font-size:9.5px;padding:2px 7px;border-radius:4px;background:var(--accent);color:#0a1420;font-weight:700}
+.tag-mini{font-size:9.5px;padding:2px 7px;border-radius:4px;background:var(--panel);border:1px solid var(--border-strong);color:var(--dim);font-weight:400}
+.hero .desc{font-size:11.5px;color:var(--dim);margin-top:4px}
+.hero .arrow{color:var(--accent);opacity:0;transition:opacity .15s}
+.hero:hover .arrow{opacity:1}
+.quick{display:flex;gap:16px;margin:13px 2px 0;font-size:11.5px;color:var(--dim)}
+.quick button{color:var(--dim);padding:3px 0;border-bottom:1px dashed var(--border-strong)}
+.quick button:hover{color:var(--accent);border-bottom-color:var(--accent)}
+.more-btn{display:flex;align-items:center;justify-content:space-between;width:100%;margin-top:16px;padding:11px 15px;background:var(--card);border:1px solid var(--border);border-radius:var(--r);font-size:12.5px;color:var(--dim);transition:background .15s,border-color .15s}
+.more-btn:hover{background:var(--card-hi);border-color:var(--border-strong);color:var(--text)}
+.more-btn .cnt{font-size:10.5px;color:var(--faint)}
+
+/* 状态区 */
+.status{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:14px 16px}
+.srow{display:flex;align-items:center;justify-content:space-between;padding:8px 0;font-size:12px;border-bottom:1px solid var(--border)}
+.srow:last-child{border-bottom:none}
+.srow .k{color:var(--dim);display:flex;align-items:center;gap:7px}
+.srow .v{display:flex;align-items:center;gap:7px;font-weight:500}
+.dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.dot.ok{background:var(--ok)} .dot.warn{background:var(--warn)} .dot.off{background:var(--off)} .dot.err{background:var(--err)}
+.v.ok{color:var(--ok)} .v.warn{color:var(--warn)} .v.off{color:var(--faint)} .v.txt{color:var(--text)}
+.log-wrap{margin-top:14px}
+.log-bar{display:flex;align-items:center;gap:8px;margin-top:14px;padding:7px 10px;background:var(--card);border:1px solid var(--border);border-radius:7px}
+.log-bar .lb{font-size:11px;color:var(--faint);margin-right:auto;letter-spacing:.5px}
+.log-bar button{font-size:11px;color:var(--dim);padding:4px 9px;border:1px solid var(--border-strong);border-radius:5px;background:var(--panel)}
+.log-bar button:hover{color:var(--accent);border-color:var(--accent)}
+.log{
+  background:#0b111c;border:1px solid var(--border);border-radius:var(--r);
+  padding:12px 14px;height:330px;
+  overflow-y:auto;overflow-x:hidden;
+  user-select:text;-webkit-user-select:text;cursor:text;
+  font-family:Consolas,"Cascadia Code",monospace;font-size:11.5px;line-height:1.75;
+  scrollbar-width:thin;scrollbar-color:var(--border-strong) transparent;
+}
+.log::-webkit-scrollbar{width:10px}
+.log::-webkit-scrollbar-track{background:transparent}
+.log::-webkit-scrollbar-thumb{background:var(--border-strong);border-radius:5px;border:2px solid #0b111c}
+.log .l{display:flex;gap:9px;white-space:pre-wrap;word-break:break-all}
+.log .t{color:var(--faint);flex-shrink:0}
+.log .m{color:var(--dim);user-select:text}
+.log .m.ok{color:var(--ok)} .log .m.hl{color:var(--accent)} .log .m.warn{color:var(--warn)} .log .m.err{color:var(--err)}
+
+/* 全局日志坞（所有页面常驻） */
+.log-dock{padding:0 22px 16px}
+.log-dock .log{height:300px}
+
+/* 底栏 */
+.statusbar{display:flex;align-items:center;gap:18px;padding:11px 22px;border-top:1px solid var(--border);background:#0c121d;font-size:11px;color:var(--faint)}
+.statusbar .item{display:flex;align-items:center;gap:7px}
+.statusbar .spacer{flex:1}
+kbd{padding:2px 6px;border:1px solid var(--border-strong);border-radius:4px;background:var(--card);font-family:inherit;font-size:10px;color:var(--dim)}
+.link-btn{color:var(--dim);padding:2px 0;border-bottom:1px solid transparent}
+.link-btn:hover{color:var(--accent);border-bottom-color:var(--accent)}
+
+/* 工具页 / 关于页 */
+.subpage{padding:20px 22px 24px}
+.page-head{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+.back{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--dim);padding:6px 11px;border:1px solid var(--border);border-radius:6px;background:var(--card)}
+.back:hover{color:var(--accent);border-color:var(--border-strong)}
+.page-head h2{font-size:15px;font-weight:600}
+.page-head .hint{font-size:11px;color:var(--faint);margin-left:auto}
+.group{margin-bottom:20px}
+.tool-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.tool{display:flex;align-items:flex-start;gap:11px;padding:13px 14px;background:var(--card);border:1px solid var(--border);border-radius:var(--r);text-align:left;transition:background .15s,border-color .15s,transform .15s}
+.tool:hover{background:var(--card-hi);border-color:var(--border-strong);transform:translateY(-2px)}
+.tool .ic{width:30px;height:30px;border-radius:7px;background:var(--panel);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;color:var(--accent);flex-shrink:0}
+.tool .b{flex:1}
+.tool .n{font-size:12.5px;font-weight:600;display:flex;align-items:center;gap:7px}
+.tool .d{font-size:10.5px;color:var(--dim);margin-top:4px;line-height:1.5}
+.mini-tag{font-size:9px;padding:1px 6px;border-radius:4px;border:1px solid var(--border-strong);color:var(--faint);font-weight:400}
+.mini-tag.ro{color:var(--ok);border-color:var(--ok)}
+.mini-tag.cf{color:var(--warn);border-color:var(--warn)}
+
+/* 关于页 */
+.about-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:18px}
+.about-card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:20px}
+.about-card h3{font-size:13px;font-weight:600;margin-bottom:10px;display:flex;align-items:center;gap:8px}
+.about-card p{font-size:12px;line-height:1.75;color:var(--dim)}
+.about-card .ver{font-size:11px;color:var(--faint);margin-top:6px}
+.tags{display:flex;flex-wrap:wrap;gap:7px;margin:14px 0}
+.tags span{font-size:10.5px;padding:4px 9px;border:1px solid var(--border-strong);border-radius:5px;color:var(--dim)}
+.outline-btn{display:inline-flex;align-items:center;gap:8px;margin-top:8px;padding:9px 13px;border:1px solid var(--border-strong);border-radius:7px;font-size:12px;color:var(--text)}
+.outline-btn:hover{border-color:var(--accent);color:var(--accent)}
+.author{display:flex;align-items:center;gap:12px;width:100%;padding:12px;background:var(--panel);border:1px solid var(--border);border-radius:9px;text-align:left;margin-bottom:10px}
+.author:hover{border-color:var(--accent)}
+.avatar{width:42px;height:42px;border-radius:50%;background:var(--accent-bg);border:1px solid var(--border-strong);display:flex;align-items:center;justify-content:center;color:var(--accent);flex-shrink:0}
+.author .an{font-size:13px;font-weight:600}
+.author .ap{font-size:11px;color:var(--faint);margin-top:3px}
+.author .go{margin-left:auto;color:var(--faint)}
+.doc-view{display:none;margin-top:14px;padding:14px;background:var(--panel);border:1px solid var(--border);border-radius:8px;font-size:11.5px;line-height:1.8;color:var(--dim);max-height:220px;overflow:auto}
+.doc-view.show{display:block}
+.doc-view h4{color:var(--text);font-size:12.5px;margin-bottom:6px}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="titlebar">
+    <div class="logo">D</div>
+    <div class="title-info">
+      <h1>达芬奇算力卡工具箱</h1>
+      <p>假 FULL 修复 · 显示卡 + headless NVIDIA 算卡</p>
+    </div>
+    <div class="win-dots"><i></i><i></i><i></i></div>
+  </header>
+
+  <!-- ===== 主界面 ===== -->
+  <div id="pageMain">
+    <div class="notice">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/></svg>
+      <div><b>需要双显卡</b> <span>—— 一块物理显示卡 + 一块 headless NVIDIA 算卡。单卡机器无法修复。</span></div>
+    </div>
+
+    <div class="hw">
+      <div class="hw-head">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6L9 17l-5-5"/></svg>
+        硬件结构 OK · 双显卡 <span class="tag">开窗自动检测</span>
+      </div>
+      <div class="hw-grid">
+        <div class="hw-item"><div class="k">物理显示卡</div><div class="v">AMD Radeon RX 580</div><div class="sub">1920×1080 @ 60Hz · 有物理接口</div></div>
+        <div class="hw-item"><div class="k">物理卡驱动</div><div class="v">厂商驱动 23.x</div><div class="sub">微软基础显示 = 未装厂商驱动</div></div>
+        <div class="hw-item"><div class="k">NVIDIA 算卡</div><div class="v">NVIDIA Tesla V100-SXM2-16GB</div><div class="sub">无物理接口 · headless</div></div>
+        <div class="hw-item"><div class="k">算卡驱动 / 权限</div><div class="v">552.44</div><div class="sub">管理员权限：已获取</div></div>
+      </div>
+    </div>
+
+    <div class="main">
+      <section>
+        <div class="section-label">常用</div>
+        <button class="hero primary" data-act="省心启动">
+          <div class="ic"><svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+          <div class="body"><div class="name">省心启动 <span class="badge">推荐</span></div><div class="desc">一键直达 · 播完自动清屏 · 无需按回车</div></div>
+          <div class="arrow"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
+        </button>
+        <button class="hero" data-act="全自动启动">
+          <div class="ic"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82M4.6 9a1.65 1.65 0 00-.33-1.82M12 2v2M12 20v2M2 12h2M20 12h2"/></svg></div>
+          <div class="body"><div class="name">全自动启动</div><div class="desc">等主界面就绪 · 按回车回菜单 · 守卫自动收</div></div>
+          <div class="arrow"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
+        </button>
+        <button class="hero" data-act="无头串流启动">
+          <div class="ic"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M11 18h2"/></svg></div>
+          <div class="body"><div class="name">无头串流启动 <span class="tag-mini">单卡专用</span></div><div class="desc">无物理屏机器 · 绑卡+启达芬奇 · 平板/手机串流</div></div>
+          <div class="arrow"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
+        </button>
+        <div class="quick">
+          <button data-act="直接启动">直接启动</button>
+          <button data-act="一键向导">一键向导</button>
+          <button data-act="黑屏提示预览">黑屏提示预览</button>
+        </div>
+        <button class="more-btn" id="moreBtn"><span>更多工具</span><span class="cnt">12 项 ▾</span></button>
+      </section>
+
+      <section>
+        <div class="section-label">环境状态</div>
+        <div class="status">
+          <div class="srow"><span class="k">达芬奇安装</span><span class="v ok"><i class="dot ok"></i>已安装</span></div>
+          <div class="srow"><span class="k">达芬奇授权</span><span class="v ok"><i class="dot ok"></i>Studio 已激活</span></div>
+          <div class="srow"><span class="k">MTT VDD</span><span class="v warn"><i class="dot warn"></i>已装·未出屏</span></div>
+          <div class="srow"><span class="k">Zako 驱动</span><span class="v off"><i class="dot off"></i>已装·被 Sunshine 管理</span></div>
+          <div class="srow"><span class="k">Sunshine</span><span class="v ok"><i class="dot ok"></i>Foundation · 运行中</span></div>
+          <div class="srow"><span class="k">已配对设备</span><span class="v txt">3 台（平板 ×2 · 手机 ×1）</span></div>
+          <div class="srow"><span class="k">串流会话</span><span class="v off"><i class="dot off"></i>未串流</span></div>
+          <div class="srow"><span class="k">Zako 绑定</span><span class="v warn"><i class="dot warn"></i>default · 未绑算卡</span></div>
+          <div class="srow"><span class="k">Zako 控制 / Python</span><span class="v ok"><i class="dot ok"></i>自带 3.13.17</span></div>
+          <div class="srow"><span class="k">实测黑屏耗时</span><span class="v txt">12 秒</span></div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- ===== 工具列表页 ===== -->
+  <div id="pageTools" class="subpage hidden">
+    <div class="page-head">
+      <button class="back" id="toolsBack">← 返回</button>
+      <h2>更多工具</h2>
+      <span class="hint">全部按需触发 · 不常驻 · CPU 归零</span>
+    </div>
+
+    <div class="group">
+      <div class="section-label">检测与诊断</div>
+      <div class="tool-grid">
+        <button class="tool" data-act="环境检测"><div class="ic"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg></div><div class="b"><div class="n">环境检测</div><div class="d">完整报告：驱动/节点/虚拟屏/前提逐条</div></div></button>
+        <button class="tool" data-act="检测 Sunshine 的 Zako"><div class="ic"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5"/></svg></div><div class="b"><div class="n">检测 Sunshine 的 Zako <span class="mini-tag ro">只读</span></div><div class="d">查目录/驱动包/设备节点/VDDPATH/monitor</div></div></button>
+        <button class="tool" data-act="诊断报告"><div class="ic"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8"/></svg></div><div class="b"><div class="n">诊断报告</div><div class="d">硬件+驱动+日志打包成 txt，排障用</div></div></button>
+        <button class="tool" data-act="启动历史"><div class="ic"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div><div class="b"><div class="n">启动历史</div><div class="d">最近 N 次结果/耗时/日期，对比黑屏时长</div></div></button>
+      </div>
+    </div>
+
+    <div class="group">
+      <div class="section-label">驱动与屏幕</div>
+      <div class="tool-grid">
+        <button class="tool" data-act="虚拟屏开关"><div class="ic"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg></div><div class="b"><div class="n">虚拟屏开关</div><div class="d">手动创建/销毁虚拟显示器</div></div></button>
+        <button class="tool" data-act="Zako 控制"><div class="ic"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 014-4h14"/></svg></div><div class="b"><div class="n">Zako 控制</div><div class="d">绑算卡/出屏/交还 Sunshine</div></div></button>
+        <button class="tool" data-act="虚拟驱动安装"><div class="ic"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v14M5 9l7 7 7-7M3 21h18"/></svg></div><div class="b"><div class="n">虚拟驱动安装 <span class="mini-tag cf">需确认</span></div><div class="d">MTT 本地包 / 重建 Zako 节点</div></div></button>
+        <button class="tool" data-act="紧急守卫"><div class="ic"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div><div class="b"><div class="n">紧急守卫</div><div class="d">开/关 Ctrl+Shift+Alt+Q 热键监听</div></div></button>
+        <button class="tool" data-act="无头串流启动"><div class="ic"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M11 18h2"/></svg></div><div class="b"><div class="n">无头串流启动</div><div class="d">单卡无头 · 绑卡+启达芬奇+平板串流</div></div></button>
+        <button class="tool" data-act="退出串流模式"><div class="ic"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"/></svg></div><div class="b"><div class="n">退出串流模式 <span class="mini-tag cf">需确认</span></div><div class="d">清保护标志 · 恢复 Zako 默认清理</div></div></button>
+      </div>
+    </div>
+
+    <div class="group">
+      <div class="section-label">软件</div>
+      <div class="tool-grid">
+        <button class="tool" data-act="传统菜单"><div class="ic"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg></div><div class="b"><div class="n">传统菜单</div><div class="d">直接进 BAT（GUI 出问题时的退路）</div></div></button>
+        <button class="tool" data-act="一键清残留"><div class="ic"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1015-6.7L21 8M21 3v5h-5"/></svg></div><div class="b"><div class="n">一键清残留 <span class="mini-tag cf">需管理员</span></div><div class="d">卡死/重启后虚拟屏被占用，恢复默认</div></div></button>
+        <button class="tool" data-act="检查更新"><div class="ic"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 11-3-6.7L21 8M21 3v5h-5"/></svg></div><div class="b"><div class="n">检查更新 <span class="mini-tag ro">只读</span></div><div class="d">对比 GitHub 仓库最新版本，并打开仓库</div></div></button>
+        <button class="tool" data-act="清理痕迹"><div class="ic"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg></div><div class="b"><div class="n">清理痕迹 <span class="mini-tag cf">需确认</span></div><div class="d">恢复默认/卸载，说明改了哪些</div></div></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 关于页 ===== -->
+  <div id="pageAbout" class="subpage hidden">
+    <div class="page-head">
+      <button class="back" id="aboutBack">← 返回</button>
+      <h2>关于</h2>
+    </div>
+    <div class="about-grid">
+      <div class="about-card">
+        <h3><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg> 关于软件</h3>
+        <p>解决双显卡机器上达芬奇的「假 FULL」问题——让渲染真正跑在 headless NVIDIA 算卡上，而不是被误报显存不足。启动时临时用虚拟屏把 GL context 落到算卡，等主界面就绪后恢复物理屏，播完自动清屏。</p>
+        <p class="ver">版本 v1.0 · 底层脚本 + GUI 外壳 · 不常驻、零后台</p>
+        <div class="tags"><span>双显卡专用</span><span>MTT / Zako 双驱动</span><span>自带 Python</span><span>全自动零输入</span><span>Sunshine 兼容</span></div>
+        <button class="outline-btn" id="docBtn">查看完整使用说明 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+        <div class="doc-view" id="docView">
+          <h4>工具说明.md（内嵌预览）</h4>
+          1. 双显卡结构：物理显示卡 + headless NVIDIA 算卡，单卡不支持。<br>
+          2. 推荐「省心启动」：一键完成配屏→启动→等主界面→清屏。<br>
+          3. 虚拟驱动：MTT VDD（默认，零依赖）或 Zako（Sunshine 那套），工具箱自带 Python。<br>
+          4. 紧急恢复：Ctrl+Shift+Alt+Q，任何时候按都能恢复物理屏。<br>
+          5. 完整逐项说明见工具箱目录下的 工具说明.md。
+        </div>
+      </div>
+      <div class="about-card">
+        <h3><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg> 关于作者</h3>
+        <a class="author" href="https://space.bilibili.com/629073869?spm_id_from=333.1007.0.0" target="_blank" rel="noopener">
+          <div class="avatar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="15" rx="3"/><path d="M8 2l3 3M16 2l-3 3M8 12h.01M16 12h.01"/></svg></div>
+          <div><div class="an">水芙的达芬奇</div><div class="ap">哔哩哔哩 · 点击访问主页</div></div>
+          <div class="go">↗</div>
+        </a>
+        <a class="author" href="https://github.com/difaandailisi/davinci-nvidia-compute-toolbox" target="_blank" rel="noopener">
+          <div class="avatar"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 00-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.61.07-.61 1 .07 1.53 1.03 1.53 1.03.9 1.53 2.36 1.09 2.94.83.09-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.64 0 0 .84-.27 2.75 1.02a9.6 9.6 0 015 0c1.91-1.29 2.75-1.02 2.75-1.02.55 1.37.2 2.39.1 2.64.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.68-4.57 4.93.36.31.68.92.68 1.85v2.74c0 .27.18.58.69.48A10 10 0 0012 2z"/></svg></div>
+          <div><div class="an">davinci-nvidia-compute-toolbox</div><div class="ap">GitHub · 开源仓库 / 更新地址</div></div>
+          <div class="go">↗</div>
+        </a>
+        <button class="outline-btn" id="feedbackBtn" style="margin-top:6px">反馈 / 提 Issue <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17L17 7M8 7h9v9"/></svg></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 全局实时日志：所有页面常驻在最底部，可滚动/复制/清空 ===== -->
+  <div class="log-dock">
+    <div class="log-bar">
+      <span class="lb">实时日志</span>
+      <button id="followBtn" title="新日志自动滚到底部">跟随：开</button>
+      <button id="copyBtn" title="复制全部日志到剪贴板">复制日志</button>
+      <button id="clearBtn" title="清空显示（不影响脚本）">清空</button>
+    </div>
+    <div class="log" id="log">
+      <div class="l"><span class="t">[05:18:01]</span><span class="m">工具箱就绪，等待操作</span></div>
+      <div class="l"><span class="t">[05:18:01]</span><span class="m ok">环境检测完成：双显卡 OK</span></div>
+      <div class="l"><span class="t">[05:18:01]</span><span class="m hl">自带 Python 3.13.17 已就绪</span></div>
+    </div>
+  </div>
+
+  <footer class="statusbar">
+    <div class="item"><kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>Alt</kbd><kbd>Q</kbd><span>紧急恢复</span></div>
+    <div class="item"><i class="dot off"></i><span>守卫 0 · 看门狗 0</span></div>
+    <div class="spacer"></div>
+    <button class="link-btn" id="aboutLink">关于</button>
+    <button class="link-btn" id="feedbackLink">反馈</button>
+  </footer>
+</div>
+
+<script>
+(function(){
+  var main=document.getElementById('pageMain'),tools=document.getElementById('pageTools'),about=document.getElementById('pageAbout');
+  var log=document.getElementById('log');
+  function show(page){
+    main.classList.add('hidden');tools.classList.add('hidden');about.classList.add('hidden');
+    page.classList.remove('hidden');
+  }
+  function now(){var d=new Date();return '['+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')+':'+String(d.getSeconds()).padStart(2,'0')+']'}
+  function logLine(msg,cls){
+    var l=document.createElement('div');l.className='l';
+    var t=document.createElement('span');t.className='t';t.textContent=now();
+    var m=document.createElement('span');m.className='m'+(cls?' '+cls:'');m.textContent='GUI → '+msg+'（原型演示，未真正调用脚本）';
+    l.appendChild(t);l.appendChild(m);log.appendChild(l);
+    while(log.children.length>500)log.removeChild(log.firstChild);
+    if(window.__logFollow!==false)log.scrollTop=log.scrollHeight;
+  }
+  // 日志工具：跟随 / 复制 / 清空
+  window.__logFollow=true;
+  var followBtn=document.getElementById('followBtn');
+  followBtn.onclick=function(){
+    window.__logFollow=!window.__logFollow;
+    followBtn.textContent='跟随：'+(window.__logFollow?'开':'关');
+    if(window.__logFollow)log.scrollTop=log.scrollHeight;
+  };
+  document.getElementById('clearBtn').onclick=function(){log.innerHTML='';};
+  document.getElementById('copyBtn').onclick=function(){
+    var text=Array.prototype.map.call(log.children,function(c){return c.textContent;}).join('\n');
+    var ta=document.createElement('textarea');ta.value=text;ta.style.position='fixed';ta.style.opacity='0';
+    document.body.appendChild(ta);ta.select();
+    try{document.execCommand('copy');copyBtn.textContent='已复制 ✓';setTimeout(function(){copyBtn.textContent='复制日志';},1500);}
+    catch(e){copyBtn.textContent='复制失败';setTimeout(function(){copyBtn.textContent='复制日志';},1500);}
+    document.body.removeChild(ta);
+  };
+  document.getElementById('moreBtn').onclick=function(){show(tools)};
+  document.getElementById('toolsBack').onclick=function(){show(main)};
+  document.getElementById('aboutLink').onclick=function(){show(about)};
+  document.getElementById('aboutBack').onclick=function(){show(main)};
+  document.getElementById('feedbackLink').onclick=function(){show(about)};
+  document.getElementById('feedbackBtn').onclick=function(){window.open('https://github.com/difaandailisi/davinci-nvidia-compute-toolbox/issues','_blank')};
+  document.getElementById('docBtn').onclick=function(){var v=document.getElementById('docView');v.classList.toggle('show')};
+  document.querySelectorAll('[data-act]').forEach(function(b){
+    b.addEventListener('click',function(){logLine(b.getAttribute('data-act'))});
+  });
+})();
+</script>
+</body>
+</html>
