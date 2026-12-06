@@ -1,83 +1,140 @@
-# 达芬奇算力卡工具箱
+<div align="center">
 
-> Tesla V100 等**无头计算卡**（没有视频输出接口）跑 DaVinci Resolve 的工具、脚本与排障资料整理。
-> 这里解释一个反直觉的现象：**显存只用了 3G，达芬奇却报 "GPU memory is full"**——这个报错是假的。
+# 达芬奇算力卡工具箱 · DaVinci Compute Card Toolbox
 
-## 一、先给结论
+**Tesla V100 等无头计算卡跑 DaVinci Resolve 的工具、脚本与排障资料**
+**Tools, scripts and troubleshooting notes for running DaVinci Resolve on headless compute cards (Tesla V100 etc.)**
 
-无头计算卡（V100 / Tesla / SXM2 这类）跑达芬奇报的 "FULL"，**不是显存真的满了**，而是达芬奇把另一个失败**错误翻译**成了这句话：
+<a href="#chinese">🇨🇳 中文</a> · <a href="#english">🇬🇧 English</a>
 
-> CUDA 在 A 卡算帧，OpenGL 在 B 卡画预览，两者必须在**同一张卡**上握手（interop），跨卡失败 → Windows 返回 `cudaErrorOperatingSystem` → 达芬奇把它显示成 "GPU memory is full"。
+</div>
 
-一句话：**FULL 不是病，是症状；病根是"算"和"显"握不上手。**
+---
 
-## 二、为什么无头计算卡特别容易中招
+<a id="chinese"></a>
 
-一台机器两张卡，分工天生错位：
+## 中文
 
-| 卡 | 角色 | 特点 |
-|---|---|---|
-| **V100（算力卡）** | CUDA 工厂：解码 / 调色 / 降噪 | 算力强，但**没有 HDMI/DVI，接不了显示器**，只能算不能画 |
-| **RX580（显示卡）** | OpenGL 画师：把帧画进预览窗 | 有接口、挂着物理屏，所以 OpenGL 工位**天然长在这块卡上** |
+这是一份关于**无头计算卡（没有视频输出接口）跑达芬奇**的整理：一张 V100 负责算、一张显示卡负责显，两者错位就会弹出假的 "GPU memory is full"。本仓库收录完整的成因分析、解决方案、真实日志证据，以及一条 6–8 分钟科普视频的逐字稿与分镜。
 
-达芬奇播放一帧要走两条流水线：CUDA 算帧 + OpenGL 画进预览窗，两者交接叫 **interop**（底层 `cuGraphicsGLRegisterImage`）。
+> 一句话定位：**FULL 不是病，是症状——"算"和"显"没握上手。**
+> 整理自 B 站 UP 主「水芙的达芬奇」的三条视频，本仓库不发明方法，只做结构化整理与逐帧核对。
 
-**铁律：interop 要求算和显是同一张卡。** 无头卡的问题就在于——它能算（CUDA），却天生没法画（没有显示输出，OpenGL 不会落在它上面）。于是：
+### 一、为什么无头计算卡会出现达芬奇 full 报错
 
-- 工厂（CUDA）在 V100，画师（OpenGL）在 RX580，跨了厂商；
-- 传送带一开，Windows 返回 `cudaErrorOperatingSystem`；
-- 达芬奇错误处理把这个失败**误译成 "GPU memory is full"**；
-- 于是你看到 FULL、黑屏、停播，可任务管理器里 **16G 显存只用了 3G**。
+**先给结论：** 这个 FULL 不是显存真的满了（16G 显存往往只用了 3G），而是达芬奇把另一个失败**错误翻译**成了这句话。
 
-图解见 [diagram-1-fake-full.svg](diagram-1-fake-full.svg)（图1 · 假 FULL 的真实原因）：
+无头计算卡（V100 / Tesla / SXM2）没有 HDMI/DVI，只能算不能画；物理屏挂在显示卡（如 RX580）上，OpenGL 工位天然长在那块卡。达芬奇播放一帧要走两条流水线——CUDA 算帧（解码/调色/降噪）+ OpenGL 画进预览窗——两者交接叫 **interop**（底层 `cuGraphicsGLRegisterImage`）。
 
-![图1 · 假 FULL 的真实原因](diagram-1-fake-full.svg)
+**铁律：算和显必须是同一张卡，interop 才握手成功。** 工厂（CUDA）在 V100、画师（OpenGL）在 RX580，跨了厂商，Windows 返回 `cudaErrorOperatingSystem`，达芬奇把它误译成 "GPU memory is full"。于是你看到 FULL、黑屏、停播，显存却一点没满。
 
-## 三、破局点：GL 落点由"启动那一秒的屏"决定
+**图1 · 假 FULL 的真实原因**（CUDA 在 V100、OpenGL 在 RX580，interop 跨卡握手失败）：
 
-十几小时实验最有价值的发现：决定 OpenGL context 落在哪块卡上的，是 **Resolve 启动瞬间系统里在线的显示器挂在哪块卡上**——而**不是**：
+![图1 · 假 FULL 的真实原因](video-handoff/diagram-1-fake-full.svg)
 
-- ❌ 窗口位置（把窗口搬到虚拟屏 → 已证伪，落点在启动瞬间就定了）
-- ❌ GPUDetect 的主 GPU 标记（它认 V100 为主时，GL 照样落 RX580）
-
-两套方案就是在这一点上分道扬镳：
+**破局点：GL 落点由"启动那一秒的屏"决定。** 实验证明决定权既不在窗口位置（搬窗口已证伪），也不在 GPUDetect 的主 GPU 标记（认 V100 为主时 GL 照样落 RX580），而在 Resolve 启动瞬间在线的显示器挂在哪块卡上。两套方案在此分道扬镳：
 
 | 方案 | 做法 | 代价 |
 |---|---|---|
-| **UU 虚拟显示器** | 禁用 RX580 驱动，让整块物理卡退出系统，画面靠远程合成 | 屏幕模式一抖动（防窥切换 / 主屏切换），拓扑变了、context 与窗口失配 → 黑屏 |
-| **本仓库方案（DisplaySwitch）** | RX580 驱动一直启用，只用 `DisplaySwitch /external` 让物理屏暂时离线；启动时只剩虚拟屏，日志 `Detected 0 monitors` → GL 钉在 V100 → 等第 4 个共享 context 建完 → `/extend` 恢复物理屏 | 需严格按顺序，且**别禁用虚拟显示驱动本身**（会把系统拖死） |
+| **UU 虚拟显示器** | 禁用 RX580 驱动，让整块卡退出系统，画面靠远程合成 | 屏幕模式一抖（防窥切换/主屏切换），context 与窗口失配 → 黑屏 |
+| **本仓库方案** | RX580 驱动一直启用，只用 `DisplaySwitch /external` 让物理屏暂时离线；`Detected 0 monitors` → GL 钉在 V100 → 等第 4 个 context → `/extend` 恢复 | 须严格按顺序，且别禁用虚拟显示驱动本身 |
 
 一句话：**UU 让卡消失，我们让屏离线。** context 在启动那一秒一次性固化，之后切屏不改它。
 
-## 四、三方时序与失败路
+**图2 · UU 与本方案的分叉**（启动那一刻的拓扑）：
 
-- **我们（脚本）**：先切仅屏 → 启动 Resolve → 等 GL 落 V100 → 等第 4 个 context → 恢复双屏；全程不要重启 Resolve。
-- **Windows**：只管屏的在线状态（`/external` 退出、`/extend` 恢复），不参与 GPU 选型。
-- **达芬奇**：只在启动那一秒枚举显示器 → GPUDetect 回落 V100 → 建 GL context → 建 4 个共享 context → interop 同源就绪，建完不再变。
+![图2 · UU 与本方案的分叉](video-handoff/diagram-2-branch.svg)
 
-四条已踩过的失败路：禁用 RX580（能播但物理屏黑）／搬窗口到虚拟屏（运行中改不了已建 context）／重启指望记住位置（达芬奇不记窗口位置）／切回双屏太早 18:52（撞上双屏初始化中途崩溃）。**19:07 等第 4 个 context 建完才切，成功。** 成败分界线在"启动那一秒"，不在播放时。
+**三方时序与四条失败路。** 我们（脚本）控制顺序：切仅屏 → 启动 → 等 GL 落 V100 → 等第 4 个 context → 恢复双屏；Windows 只管屏在不在线；达芬奇只在启动那一秒建好 context，之后不再变。四条失败路：禁用 RX580（物理屏黑）、搬窗口（运行中改不了已建 context）、重启记位置（达芬奇不记）、切回双屏太早 18:52（撞上双屏初始化中途崩溃）；19:07 等第 4 个 context 建完才切，成功。**成败分界线在"启动那一秒"，不在播放时。**
 
-## 五、适用前提
+**图3 · 启动那一刻三方时序**：
 
-1. 一块**无显示接口**的算卡（V100 / Tesla / SXM2）跑 CUDA，另有一块有接口的卡管显示；
-2. 虚拟显示驱动要伪装成算卡型号（`vdd_settings.xml` 的 `friendlyname`），否则达芬奇认屏就错；
-3. **绝不禁用虚拟显示驱动本身**——本机 Honor 虚拟显示服务会崩，把系统拖死；
-4. 顺序不可颠倒：切仅屏 → 启动 → 确认 GL 落 V100 → 等第 4 个 context → 恢复双屏。
+![图3 · 启动那一刻三方时序](video-handoff/diagram-3-timeline.svg)
 
-边界：**适用条件不是"算卡有没有 HDMI"，而是"启动那一刻，在线屏是不是挂在跑 CUDA 的那块卡上"。** 算卡自带 HDMI 且物理屏就接在算卡上时，GL 与 CUDA 天然同源，本来就不会报 FULL，不需要这套方案。
+**图4 · 四条失败路与最终成功**：
 
-## 六、本仓库文件
+![图4 · 四条失败路与最终成功](video-handoff/diagram-4-failures.svg)
+
+**适用四前提：** ① 一块无显示接口的算卡跑 CUDA + 一块有接口的卡管显示；② 虚拟显示驱动伪装成算卡型号（`vdd_settings.xml` 的 `friendlyname`）；③ 绝不禁用虚拟显示驱动本身（会拖死系统）；④ 顺序不可颠倒，全程不重启达芬奇。**边界：** 适用条件不是"算卡有没有 HDMI"，而是"启动那一刻在线屏是否挂在跑 CUDA 的那块卡上"——算卡自带 HDMI 且屏幕就接在它上面时，本来就不会报 FULL。
+
+### 二、文档与素材（video-handoff/）
 
 | 文件 | 内容 |
 |---|---|
-| [START-HERE.md](START-HERE.md) | 启动卡：阅读顺序、素材路径、别重踩的坑、工具状态 |
-| [HANDOFF.md](HANDOFF.md) | 交接状态：任务目标、已完成工作、关键决策、未决问题 |
-| [VIDEO-CONTENT.md](VIDEO-CONTENT.md) | 内容本体：完整串讲逐字稿（L 节）、表达红线（M 节）、边界问答（N 节）、日志原文（I 节） |
-| [SCRIPT-STORYBOARD.md](SCRIPT-STORYBOARD.md) | 6–8 分钟深度版逐字稿 + 分镜表（已定稿） |
-| [diagram-1-fake-full.svg](diagram-1-fake-full.svg) | 图1：假 FULL 的真实原因（interop 跨卡握手失败） |
+| [START-HERE.md](video-handoff/START-HERE.md) | 启动卡：阅读顺序、素材路径、别重踩的坑、工具状态 |
+| [HANDOFF.md](video-handoff/HANDOFF.md) | 交接状态：任务目标、完成工作、关键决策、未决问题 |
+| [VIDEO-CONTENT.md](video-handoff/VIDEO-CONTENT.md) | 内容本体：逐字稿（L 节）、表达红线（M 节）、边界问答（N 节）、日志原文（I 节） |
+| [SCRIPT-STORYBOARD.md](video-handoff/SCRIPT-STORYBOARD.md) | 6–8 分钟深度版逐字稿 + 分镜表（已定稿） |
+| [diagram-1-fake-full.svg](video-handoff/diagram-1-fake-full.svg) | 图1：假 FULL 的真实原因 |
+| [diagram-2-branch.svg](video-handoff/diagram-2-branch.svg) | 图2：UU 与本方案的分叉 |
+| [diagram-3-timeline.svg](video-handoff/diagram-3-timeline.svg) | 图3：启动那一刻三方时序 |
+| [diagram-4-failures.svg](video-handoff/diagram-4-failures.svg) | 图4：四条失败路与最终成功 |
 
-> 另有三张图解（图2 分支 / 图3 时序 / 图4 失败路）与六段式情绪曲线图尚未上传，见 `VIDEO-CONTENT.md` C 节描述。
+### 三、出处与许可
 
-## 七、出处与许可
+方法来自 B 站 UP 主「水芙的达芬奇」的三条视频，链接与 BibTeX 引用见 [VIDEO-CONTENT.md](video-handoff/VIDEO-CONTENT.md)。**本仓库不发明任何方法**，只做结构化整理、逐帧核对，并把"为什么报 FULL"讲清楚。文字内容 CC BY-SA 4.0（原视频与截图版权归原作者）。
 
-本仓库整理的方法来自 B 站 UP 主「水芙的达芬奇」的三条视频，链接与 BibTeX 引用见 [VIDEO-CONTENT.md](VIDEO-CONTENT.md)。**本仓库不发明任何方法**，只做结构化整理、逐帧核对，并把"为什么报 FULL"讲清楚。文字内容 CC BY-SA 4.0（原视频与截图版权归原作者）。
+---
+
+<a id="english"></a>
+
+## English
+
+A hands-on collection about **running DaVinci Resolve on headless compute cards** (GPUs with no video output). One V100 does the computing, a display card does the drawing — when they are mismatched, Resolve pops up a fake "GPU memory is full". This repo documents the root cause, the fix, real log evidence, and the script/storyboard for a 6–8 minute explainer video.
+
+> In one line: **FULL is not the disease, it's a symptom — "compute" and "display" failed to shake hands.**
+> Condensed from three videos by Bilibili creator 水芙的达芬奇. This repo invents no method; it only structures and frame-checks the original material.
+
+### 1. Why headless compute cards trigger the fake "GPU memory is full" error
+
+**Bottom line:** the FULL is not real memory exhaustion (a 16 GB card is often using only 3 GB). It is DaVinci **mistranslating** a different failure into that message.
+
+A headless card (V100 / Tesla / SXM2) has no HDMI/DVI — it can compute but cannot draw. The physical monitor hangs off a display card (e.g. RX580), so the OpenGL context naturally lives there. Playing one frame takes two pipelines — CUDA computes it (decode / grade / denoise) and OpenGL draws it into the preview window — and their handoff is called **interop** (internally `cuGraphicsGLRegisterImage`).
+
+**Iron rule: compute and display must be the same card for interop to succeed.** The factory (CUDA) is on the V100, the painter (OpenGL) on the RX580 — different vendors. Windows returns `cudaErrorOperatingSystem`, and DaVinci misreports it as "GPU memory is full". You get FULL, black screen, playback stop — while memory is nowhere near full.
+
+**Diagram 1 · The real cause of fake FULL** (CUDA on V100, OpenGL on RX580, cross-card interop handshake fails):
+
+![Diagram 1 · The real cause of fake FULL](video-handoff/diagram-1-fake-full.svg)
+
+**The breakthrough: the GL landing spot is decided by "which screens are online at the moment of startup".** Experiments ruled out window position (moving the window doesn't help) and the GPUDetect primary-GPU flag (GL still lands on RX580 even when V100 is marked primary). What matters is which GPU the online monitors are attached to when Resolve starts. The two approaches diverge here:
+
+| Approach | Method | Cost |
+|---|---|---|
+| **UU virtual display** | Disables the RX580 driver so the whole card leaves the system; the physical screen is remotely composited | Any display-mode jitter (privacy-screen toggle / main-screen switch) desyncs context and window → black screen |
+| **This repo's approach** | Keeps the RX580 driver enabled; only uses `DisplaySwitch /external` to temporarily take the physical screen offline → `Detected 0 monitors` → GL pinned to V100 → wait for the 4th context → `/extend` restores the screen | Order is strict; never disable the virtual display driver itself |
+
+In one line: **UU makes the card disappear; we make the screen go offline.** The context is fixed once at startup; switching screens later doesn't change it.
+
+**Diagram 2 · Where UU and our approach diverge** (topology at startup):
+
+![Diagram 2 · Where UU and our approach diverge](video-handoff/diagram-2-branch.svg)
+
+**Three-party timeline and four failure paths.** We (the script) control the order: single-screen → launch → wait for GL on V100 → wait for the 4th context → restore dual screens. Windows only manages whether screens are online. DaVinci decides everything in that one startup second, then never changes. Four failed paths: disabling RX580 (physical screen black), moving the window (can't change an existing context), rebooting to remember position (Resolve doesn't), restoring dual screens too early at 18:52 (crashed into dual-screen initialization); at 19:07 we waited for the 4th context and succeeded. **The line between success and failure is "that one second at startup", not playback time.**
+
+**Diagram 3 · Three-party timeline at startup**:
+
+![Diagram 3 · Three-party timeline at startup](video-handoff/diagram-3-timeline.svg)
+
+**Diagram 4 · Four failure paths and the eventual success**:
+
+![Diagram 4 · Four failure paths and the eventual success](video-handoff/diagram-4-failures.svg)
+
+**Four prerequisites:** ① one headless card for CUDA + one card with an output for display; ② the virtual display driver must impersonate the compute card model (`friendlyname` in `vdd_settings.xml`); ③ never disable the virtual display driver itself (it will crash the system); ④ the order is fixed and Resolve must not be restarted. **Boundary:** what matters is not "whether the compute card has HDMI", but "whether the online screen at startup is attached to the card running CUDA" — if the card has HDMI and the monitor is plugged into it, FULL wouldn't occur in the first place.
+
+### 2. Documents and assets (video-handoff/)
+
+| File | Contents |
+|---|---|
+| [START-HERE.md](video-handoff/START-HERE.md) | Start card: reading order, asset paths, pitfalls, tool status |
+| [HANDOFF.md](video-handoff/HANDOFF.md) | Handoff status: goal, completed work, key decisions, open questions |
+| [VIDEO-CONTENT.md](video-handoff/VIDEO-CONTENT.md) | Content pack: full transcript (L), expression red lines (M), boundary Q&A (N), raw logs (I) |
+| [SCRIPT-STORYBOARD.md](video-handoff/SCRIPT-STORYBOARD.md) | 6–8 min deep-dive script + storyboard (final) |
+| [diagram-1-fake-full.svg](video-handoff/diagram-1-fake-full.svg) | Diagram 1: real cause of fake FULL |
+| [diagram-2-branch.svg](video-handoff/diagram-2-branch.svg) | Diagram 2: UU vs our approach |
+| [diagram-3-timeline.svg](video-handoff/diagram-3-timeline.svg) | Diagram 3: three-party timeline at startup |
+| [diagram-4-failures.svg](video-handoff/diagram-4-failures.svg) | Diagram 4: four failure paths and success |
+
+### 3. Credit and license
+
+The method comes from three videos by Bilibili creator 水芙的达芬奇; links and BibTeX citations are in [VIDEO-CONTENT.md](video-handoff/VIDEO-CONTENT.md). **This repo invents no method** — it only structures and frame-checks the material, and explains "why FULL happens". Text content CC BY-SA 4.0 (original videos and screenshots remain the property of the original author).
