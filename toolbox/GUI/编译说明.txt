@@ -1,0 +1,63 @@
+达芬奇算力卡工具箱 GUI —— 编译说明
+========================================
+
+一、它是什么
+  GUI 是现有 BAT/ps1 脚本的"漂亮外壳"，脚本一行没改。
+  界面 = GUI原型.html（WebView2 渲染），壳 = C# WinForms，
+  点按钮 -> 隐藏窗口跑对应 ps1 -> 输出回写到界面日志区。
+
+二、现成产物（直接用，不用编译）
+  工具箱根目录\达芬奇算力卡工具箱.exe   主程序【自包含单文件，约 68.7MB】
+  工具箱根目录\WebView2Loader.dll       兼容备份（自包含版已内置 loader，有无均可）
+  双击 exe -> UAC 点"是"（装驱动要管理员，只弹这一次）-> 界面出来。
+  前提：目标机不需要 .NET SDK，也不需要 .NET 运行时——都已打进 exe。
+        唯一外部依赖是 WebView2 运行时（Win11 + 装过 Edge 的机器自带；
+        没有就去 https://developer.microsoft.com/microsoft-edge/webview2/ 装常驻版）。
+  旧 900KB framework-dependent 版备份在 GUI\_backup_fw\（那版需要目标机装 .NET 8）。
+  注意：WinForms 不支持 PublishTrimmed（NETSDK1175），别开裁剪；靠 EnableCompressionInSingleFile 压体积。
+
+三、源码位置（要改界面/功能时）
+  GUI\DaVinciToolbox.GUI.csproj   项目文件
+  GUI\MainForm.cs                 主窗体：WebView2 宿主 + JS 桥接 + 按钮映射
+  GUI\ScriptRunner.cs             隐藏窗口跑 ps1、UTF-8 抓输出、跑完即退
+  GUI\Program.cs                  入口、单实例、全局异常兜底
+  GUI\app.manifest                提权声明（requireAdministrator）
+  改界面直接改工具箱根目录的 GUI原型.html，不用重新编译壳。
+
+四、重新编译（需要 .NET 8 SDK）
+  本机当前没装 SDK（只有运行时），所以这次是用便携 SDK 编译的。
+  两种办法：
+   A. 装 SDK（一劳永逸）：winget install Microsoft.DotNet.SDK.8
+   B. 用便携 SDK：下载 dotnet-sdk-8.0.428-win-x64.zip 解压到任意目录，
+      把该目录加到 PATH（或直接用全路径 dotnet）。
+
+  编译命令（在 GUI 目录执行）：
+    dotnet publish DaVinciToolbox.GUI.csproj -c Release -o <输出目录>
+  输出到工具箱根目录即可覆盖正式 exe；发布后删掉多余的 *.xml 和 runtimes 文件夹
+  （它们不影响运行，只是 NuGet 的文档/符号，留着也行）。
+
+五、发布到"啥都没装"的干净电脑
+  当前是 framework-dependent（依赖 .NET 8 运行时，约 900KB）。
+  若目标机可能没有 .NET 8，改成零依赖单文件（约 157MB）：
+    在 csproj 里把 <SelfContained>false</SelfContained> 改成 true，
+    再 dotnet publish 即可。代价是体积大，启动稍慢。
+  权衡：用户极看重轻巧，默认用 900KB 版；只有分发到干净电脑才需要自包含版。
+
+六、关键技术坑（都已解决，改动时别踩回去）
+  1. 必须用 SetVirtualHostNameToFolderMapping 把工具箱映射成 http://toolbox.local/，
+     不能用 file:// —— WebView2 在 file:// 下 chrome.webview.postMessage 被禁，
+     按钮点击发不出消息。
+  2. JS 发消息用纯字符串（'ready' / 'act:环境检测'），不要用 JSON.stringify 对象——
+     WebMessageAsJson 对对象消息的解析在部分版本有兼容问题。
+  3. AddScriptToExecuteOnDocumentCreatedAsync 在本机 WebView2 环境会挂起，
+     所以桥接脚本在 DOMContentLoaded 里用 ExecuteScriptAsync 注入。
+  4. 脚本输出强制 [Console]::OutputEncoding=UTF8，否则中文变乱码。
+  5. GUI 调用脚本都带 -NoPause（绕过 Read-Host，否则无控制台会卡死）。
+  6. 关窗只停自己拉起的脚本进程，绝不碰达芬奇/Zako（串流保护铁律）。
+  7. 正式 exe 通过 Git Bash 后台启动会因缺正常桌面会话而黑屏；
+     用户正常双击启动不受影响（已用桌面启动方式实测界面/按钮/日志全部正常）。
+
+七、排障
+  logs\gui-error.log   全局异常记录
+  logs\gui-diag.log    WebView2 自检 + 按钮点击记录（开发排障用）
+  界面日志区           脚本输出（UTF-8，上限 200 行不无限增长）
