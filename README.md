@@ -25,7 +25,37 @@
 > 📌 **前提来源**：本仓库的原理整理建立在 [v100-resolve-blackscreen](https://github.com/difaandailisi/v100-resolve-blackscreen) 之上——那份仓库记录了 Tesla V100 配亮机卡在 Windows 下黑屏的成因与三种解法，是这里"假 FULL"分析的起点。
 > 整理自 B 站 UP 主「水芙的达芬奇」的三条视频，本仓库不发明方法，只做结构化整理与逐帧核对。
 
-### 一、为什么无头计算卡会出现达芬奇 full 报错
+### 一、可直接用的工具箱（toolbox/）
+
+> 🧰 **脚本版 + 脚本+GUI 版是同一套工具箱，放在同一个文件夹里互相调用**——不是两个项目，是一种方案的两种用法。
+
+仓库 [`toolbox/`](toolbox/) 收录了完整可运行的工具箱：底层是一组 BAT/ps1 脚本，上层是一个可选的 GUI 外壳。GUI 只是脚本的"漂亮外壳"——脚本一行没改；点按钮 → 隐藏窗口跑对应 ps1 → 输出回写到界面日志区。两者共用同一套脚本与配置，**必须放在一起，不能拆开**。
+
+**它解决什么**：双显卡机器（一张带物理接口的显示卡 + 一张无物理接口的 NVIDIA 算卡，如 Tesla V100）上达芬奇的"假 FULL"。原理是启动瞬间只留挂在算卡上的虚拟屏，逼 OpenGL context 固化到算卡，等达芬奇主界面真正就绪再恢复物理屏——GL context 一旦建好就不会变，播完清屏不影响本次播放。
+
+**三种用法**（任选其一）：
+
+| 入口 | 适合谁 | 特点 |
+|---|---|---|
+| [`全自动启动.bat`](toolbox/全自动启动.bat) | 新手，零输入 | UAC 点是后全自动跑完：自动配屏 → 启动 → 就绪恢复 → 清屏，中途不弹 Y/N |
+| [`达芬奇算力卡工具箱.exe`](toolbox/) | 想要图形界面 | WebView2 渲染界面，三个大按钮 + 实时日志区；自包含约 68.7 MB，双击即用 |
+| [`启动工具箱.bat`](toolbox/启动工具箱.bat) | 想看懂每一步 | 中文菜单 1–14，逐步确认（检测 / 向导 / 手动启动 / Zako 控制 / 清残留等） |
+
+**虚拟显示驱动**：MTT VDD 或 Sunshine 自带的 Zako，至少有一个；缺 MTT 时全自动会用自带 `nefconw` 静默补装（无需联网）。Zako 与 Sunshine 串流互为影响，工具箱会自动接管 / 交还，另提供单卡无头串流模式（选项 12）。
+
+**成功判据**：日志出现 `Launching project manager` + 沉降 8 秒后恢复物理屏，配合 `GL_LANDED_ON=NVIDIA Tesla V100`、`INTEROP=initialized`、`FULL_ERROR=False`。典型黑屏 1–2 分钟——这是刻意的"宁慢勿稳"，提前撤屏会让后续 context 建错卡。
+
+**文档入口**（按需读，不必通读源码）：
+
+| 文件 | 给谁看 |
+|---|---|
+| [`给AI的交接.md`](toolbox/给AI的交接.md) | 开发者 / AI：技术入口、分级阅读清单、铁律与已知坑 |
+| [`工具说明.md`](toolbox/工具说明.md) | 用户：硬件前提、每个菜单项、串流共存、故障排查 |
+| [`GUI/编译说明.txt`](toolbox/GUI/编译说明.txt) | 要重新编译 GUI 的人：.NET 8 SDK、命令、技术坑 |
+
+**前提与边界**：只适用于"一张带物理接口的显示卡 + 一张无接口的 NVIDIA 算卡"。单卡、两张卡都有接口、第二张卡非 NVIDIA 都不适用——这是方案原理决定的，不是脚本 bug。与 [v100-resolve-blackscreen](https://github.com/difaandailisi/v100-resolve-blackscreen) 是同一问题的两面：那份记录黑屏成因与三种解法，这里是"假 FULL"的可运行工具箱。
+
+### 二、为什么无头计算卡会出现达芬奇 full 报错
 
 **先给结论：** 这个 FULL 不是显存真的满了（16G 显存往往只用了 3G），而是达芬奇把另一个失败**错误翻译**成了这句话。
 
@@ -62,7 +92,7 @@
 
 **适用四前提：** ① 一块无显示接口的算卡跑 CUDA + 一块有接口的卡管显示；② 虚拟显示驱动伪装成算卡型号（`vdd_settings.xml` 的 `friendlyname`）；③ 绝不禁用虚拟显示驱动本身（会拖死系统）；④ 顺序不可颠倒，全程不重启达芬奇。**边界：** 适用条件不是"算卡有没有 HDMI"，而是"启动那一刻在线屏是否挂在跑 CUDA 的那块卡上"——算卡自带 HDMI 且屏幕就接在它上面时，本来就不会报 FULL。
 
-### 二、文档与素材（video-handoff/）
+### 三、文档与素材（video-handoff/）
 
 | 文件 | 内容 |
 |---|---|
@@ -75,7 +105,7 @@
 | [diagram-3-timeline.svg](video-handoff/diagram-3-timeline.svg) | 图3：启动那一刻三方时序 |
 | [diagram-4-failures.svg](video-handoff/diagram-4-failures.svg) | 图4：四条失败路与最终成功 |
 
-### 三、出处与许可
+### 四、出处与许可
 
 方法来自 B 站 UP 主「水芙的达芬奇」的三条视频，链接与 BibTeX 引用见 [VIDEO-CONTENT.md](video-handoff/VIDEO-CONTENT.md)。**本仓库不发明任何方法**，只做结构化整理、逐帧核对，并把"为什么报 FULL"讲清楚。文字内容 CC BY-SA 4.0（原视频与截图版权归原作者）。
 
@@ -95,7 +125,37 @@ A hands-on collection about **running DaVinci Resolve on headless compute cards*
 > 📌 **Source**: This repo builds on [v100-resolve-blackscreen](https://github.com/difaandailisi/v100-resolve-blackscreen), which documents why Resolve goes black on a Tesla V100 with a display card on Windows and the three workarounds — the starting point for the "fake FULL" analysis here.
 > Condensed from three videos by Bilibili creator 水芙的达芬奇. This repo invents no method; it only structures and frame-checks the original material.
 
-### 1. Why headless compute cards trigger the fake "GPU memory is full" error
+### 1. The ready-to-use toolbox (toolbox/)
+
+> 🧰 **The script version and the script+GUI version are one toolbox living in the same folder, calling each other** — not two projects, but two ways to drive the same solution.
+
+[`toolbox/`](toolbox/) contains a complete, runnable toolbox: a set of BAT/ps1 scripts underneath and an optional GUI shell on top. The GUI is just a "pretty face" for the scripts — not a single line of script was changed; clicking a button runs the matching ps1 in a hidden window and writes its output back into the on-screen log area. Both share the same scripts and config, so **they must stay together and must not be split**.
+
+**What it fixes**: the fake "GPU memory is full" error in DaVinci Resolve on dual-GPU machines (one display card with a physical output + one headless NVIDIA compute card such as a Tesla V100). The trick: at startup leave only a virtual display attached to the compute card, forcing the OpenGL context to settle there; once Resolve's main window is truly ready, restore the physical screen. The GL context never changes once created, so clearing the virtual display after playback doesn't affect that session.
+
+**Three ways in** (pick any):
+
+| Entry | For | Notes |
+|---|---|---|
+| [`全自动启动.bat`](toolbox/全自动启动.bat) | Beginners, zero input | After the UAC prompt, runs everything: auto display setup → launch → restore when ready → clean up; no Y/N questions |
+| [`达芬奇算力卡工具箱.exe`](toolbox/) | Those who want a GUI | WebView2-rendered UI, three big buttons + a live log dock; self-contained ~68.7 MB, double-click to run |
+| [`启动工具箱.bat`](toolbox/启动工具箱.bat) | Those who want to see every step | Chinese menu 1–14 with step-by-step confirmation (detect / wizard / manual launch / Zako control / clear stuck state, etc.) |
+
+**Virtual display driver**: either MTT VDD or Sunshine's bundled Zako — at least one is required. When MTT is missing, full-auto silently installs it with the bundled `nefconw` (no internet needed). Zako and Sunshine streaming affect each other in both directions; the toolbox automatically takes over and hands it back, and also offers a single-card headless streaming mode (option 12).
+
+**Success criteria**: the log shows `Launching project manager` and the physical screen is restored after an 8-second settle, together with `GL_LANDED_ON=NVIDIA Tesla V100`, `INTEROP=initialized`, and `FULL_ERROR=False`. A typical black screen lasts 1–2 minutes — deliberately "slow but safe"; restoring the screen too early makes later contexts land on the wrong card.
+
+**Doc entry points** (read on demand, no need to skim all source):
+
+| File | For |
+|---|---|
+| [`给AI的交接.md`](toolbox/给AI的交接.md) | Developers / AI: technical entry point, tiered reading list, iron rules and known traps |
+| [`工具说明.md`](toolbox/工具说明.md) | Users: hardware prerequisites, every menu item, streaming coexistence, troubleshooting |
+| [`GUI/编译说明.txt`](toolbox/GUI/编译说明.txt) | Anyone recompiling the GUI: .NET 8 SDK, commands, technical traps |
+
+**Prerequisites and limits**: only applies to "one display card with a physical output + one headless NVIDIA compute card". A single card, two cards both with outputs, or a second card that is not NVIDIA — none of these work. This follows from the method's principle, not a script bug. It is the other side of the same coin as [v100-resolve-blackscreen](https://github.com/difaandailisi/v100-resolve-blackscreen): that repo records the black-screen cause and three workarounds; this one is the runnable toolbox for the "fake FULL" case.
+
+### 2. Why headless compute cards trigger the fake "GPU memory is full" error
 
 **Bottom line:** the FULL is not real memory exhaustion (a 16 GB card is often using only 3 GB). It is DaVinci **mistranslating** a different failure into that message.
 
@@ -132,7 +192,7 @@ In one line: **UU makes the card disappear; we make the screen go offline.** The
 
 **Four prerequisites:** ① one headless card for CUDA + one card with an output for display; ② the virtual display driver must impersonate the compute card model (`friendlyname` in `vdd_settings.xml`); ③ never disable the virtual display driver itself (it will crash the system); ④ the order is fixed and Resolve must not be restarted. **Boundary:** what matters is not "whether the compute card has HDMI", but "whether the online screen at startup is attached to the card running CUDA" — if the card has HDMI and the monitor is plugged into it, FULL wouldn't occur in the first place.
 
-### 2. Documents and assets (video-handoff/)
+### 3. Documents and assets (video-handoff/)
 
 | File | Contents |
 |---|---|
@@ -145,6 +205,6 @@ In one line: **UU makes the card disappear; we make the screen go offline.** The
 | [diagram-3-timeline.svg](video-handoff/diagram-3-timeline.svg) | Diagram 3: three-party timeline at startup |
 | [diagram-4-failures.svg](video-handoff/diagram-4-failures.svg) | Diagram 4: four failure paths and success |
 
-### 3. Credit and license
+### 4. Credit and license
 
 The method comes from three videos by Bilibili creator 水芙的达芬奇; links and BibTeX citations are in [VIDEO-CONTENT.md](video-handoff/VIDEO-CONTENT.md). **This repo invents no method** — it only structures and frame-checks the material, and explains "why FULL happens". Text content CC BY-SA 4.0 (original videos and screenshots remain the property of the original author).
