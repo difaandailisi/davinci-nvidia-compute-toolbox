@@ -15,6 +15,10 @@
 
 ## 中文
 
+> 🧰 **可直接用的工具箱已开源**：完整 BAT/ps1/GUI 源码在 [`toolbox/`](toolbox/) 目录。
+> 双显卡（物理显示卡 + headless NVIDIA 算卡）机器上一键消除假 FULL：自动配屏 → 启动达芬奇 → 就绪后恢复物理屏 → 播完清屏。
+> 新手看 [`工具说明.md`](toolbox/工具说明.md)，开发者/AI 看 [`给AI的交接.md`](toolbox/给AI的交接.md)（含分级阅读清单，省 token）。
+
 这是一份关于**无头计算卡（没有视频输出接口）跑达芬奇**的整理：一张 V100 负责算、一张显示卡负责显，两者错位就会弹出假的 "GPU memory is full"。本仓库收录完整的成因分析、解决方案、真实日志证据，以及一条 6–8 分钟科普视频的逐字稿与分镜。
 
 > 一句话定位：**FULL 不是病，是症状——"算"和"显"没握上手。**
@@ -80,6 +84,10 @@
 <a id="english"></a>
 
 ## English
+
+> 🧰 **Ready-to-use toolbox is open-sourced**: full BAT/ps1/GUI source in [`toolbox/`](toolbox/).
+> For dual-GPU machines (display card + headless NVIDIA compute card): one-click fix for fake FULL — auto virtual display → launch Resolve → restore physical screen when ready → clean up after playback.
+> Users: [`工具说明.md`](toolbox/工具说明.md). Developers/AI: [`给AI的交接.md`](toolbox/给AI的交接.md) (tiered reading list, saves tokens).
 
 A hands-on collection about **running DaVinci Resolve on headless compute cards** (GPUs with no video output). One V100 does the computing, a display card does the drawing — when they are mismatched, Resolve pops up a fake "GPU memory is full". This repo documents the root cause, the fix, real log evidence, and the script/storyboard for a 6–8 minute explainer video.
 
