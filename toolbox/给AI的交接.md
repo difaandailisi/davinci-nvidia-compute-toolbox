@@ -41,7 +41,7 @@
 ```
 VDD工具箱/
 ├─ 入口：启动工具箱.bat / 全自动启动.bat / 省心启动.bat / 紧急恢复.bat（纯 ASCII）
-├─ 主程序：达芬奇算力卡工具箱.exe（68.7MB 自包含，WebView2 薄壳，已提权）
+├─ 主程序：达芬奇算力卡工具箱.exe（68.7MB，.NET 运行时自包含，但**不含脚本**——必须与下面源码同目录才能运行）
 ├─ GUI原型.html          ← 界面本体（WebView2 加载，改它不用编译）
 ├─ GUI/                  ← C# 薄壳源码（MainForm/ScriptRunner/Program/csproj/manifest）
 ├─ lib/common.ps1        ← 公共库（核心）
@@ -79,7 +79,7 @@ VDD工具箱/
 
 ## 6. 当前状态（已验证）
 
-- 30 个 ps1 语法 0 错误；BAT 全 ASCII；exe 68.7MB 自包含（无需目标机装 .NET/WebView2 运行时之外任何东西）。
+- 30 个 ps1 语法 0 错误；BAT 全 ASCII；exe 68.7MB 自包含 .NET 运行时（但**界面和按钮都依赖同目录的 GUI原型.html + ps1 + lib + tools**，单独 exe 双击打不开界面，这是设计如此不是 bug）。
 - GUI 实测：正规桌面启动正常，二级页底部日志坞常驻，日志可滚动/复制/清空/跟随，窗口铺满屏幕 92%。
 - 检测更新地址：`https://github.com/difaandailisi/davinci-nvidia-compute-toolbox`（**当前无正式 Release**，API 返回 404 时脚本会优雅显示仓库地址）。作者 B站「水芙的达芬奇」。
 - 已知环境：RX580（物理）+ Tesla V100-SXM2-16GB（算卡）；Sunshine Foundation 杂鱼分支；配对 3 台设备。
