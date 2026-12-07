@@ -29,7 +29,7 @@
 
 > 🧰 **脚本版 + 脚本+GUI 版是同一套工具箱，放在同一个文件夹里互相调用**——不是两个项目，是一种方案的两种用法。
 
-仓库 [`toolbox/`](toolbox/) 收录了完整可运行的工具箱：底层是一组 BAT/ps1 脚本，上层是一个可选的 GUI 外壳。GUI 只是脚本的"漂亮外壳"——脚本一行没改；点按钮 → 隐藏窗口跑对应 ps1 → 输出回写到界面日志区。两者共用同一套脚本与配置，**必须放在一起，不能拆开**。
+仓库 [`toolbox/`](toolbox/) 收录了完整可运行的工具箱：底层是一组 BAT/ps1 脚本，上层是一个可选的 GUI 外壳。GUI 只是脚本的"漂亮外壳"——脚本一行没改；点按钮 → 隐藏窗口跑对应 ps1 → 输出回写到界面日志区。两者共用同一套脚本与配置，**必须放在一起，不能拆开**。 The single exe alone won't open the UI. 从 Release 下载时，exe 和脚本包 zip 要解压到同一文件夹；**单独一个 exe 打不开界面**。
 
 **它解决什么**：双显卡机器（一张带物理接口的显示卡 + 一张无物理接口的 NVIDIA 算卡，如 Tesla V100）上达芬奇的"假 FULL"。原理是启动瞬间只留挂在算卡上的虚拟屏，逼 OpenGL context 固化到算卡，等达芬奇主界面真正就绪再恢复物理屏——GL context 一旦建好就不会变，播完清屏不影响本次播放。
 
@@ -38,7 +38,7 @@
 | 入口 | 适合谁 | 特点 |
 |---|---|---|
 | [`全自动启动.bat`](toolbox/全自动启动.bat) | 新手，零输入 | UAC 点是后全自动跑完：自动配屏 → 启动 → 就绪恢复 → 清屏，中途不弹 Y/N |
-| [`达芬奇算力卡工具箱.exe`](toolbox/) | 想要图形界面 | WebView2 渲染界面，三个大按钮 + 实时日志区；自包含约 68.7 MB，双击即用 |
+| [`达芬奇算力卡工具箱.exe`](toolbox/) | 想要图形界面 | WebView2 渲染界面，三个大按钮 + 实时日志区；约 68.7 MB，**需与 toolbox 里的脚本/lib/tools 放同一目录**才能双击打开；单独 exe 用不了 |
 | [`启动工具箱.bat`](toolbox/启动工具箱.bat) | 想看懂每一步 | 中文菜单 1–14，逐步确认（检测 / 向导 / 手动启动 / Zako 控制 / 清残留等） |
 
 **虚拟显示驱动**：MTT VDD 或 Sunshine 自带的 Zako，至少有一个；缺 MTT 时全自动会用自带 `nefconw` 静默补装（无需联网）。Zako 与 Sunshine 串流互为影响，工具箱会自动接管 / 交还，另提供单卡无头串流模式（选项 12）。
@@ -138,7 +138,7 @@ A hands-on collection about **running DaVinci Resolve on headless compute cards*
 | Entry | For | Notes |
 |---|---|---|
 | [`全自动启动.bat`](toolbox/全自动启动.bat) | Beginners, zero input | After the UAC prompt, runs everything: auto display setup → launch → restore when ready → clean up; no Y/N questions |
-| [`达芬奇算力卡工具箱.exe`](toolbox/) | Those who want a GUI | WebView2-rendered UI, three big buttons + a live log dock; self-contained ~68.7 MB, double-click to run |
+| [`达芬奇算力卡工具箱.exe`](toolbox/) | Those who want a GUI | WebView2-rendered UI, three big buttons + a live log dock; ~68.7 MB, **must sit beside the toolbox scripts/lib/tools**; the exe alone won't open |
 | [`启动工具箱.bat`](toolbox/启动工具箱.bat) | Those who want to see every step | Chinese menu 1–14 with step-by-step confirmation (detect / wizard / manual launch / Zako control / clear stuck state, etc.) |
 
 **Virtual display driver**: either MTT VDD or Sunshine's bundled Zako — at least one is required. When MTT is missing, full-auto silently installs it with the bundled `nefconw` (no internet needed). Zako and Sunshine streaming affect each other in both directions; the toolbox automatically takes over and hands it back, and also offers a single-card headless streaming mode (option 12).
