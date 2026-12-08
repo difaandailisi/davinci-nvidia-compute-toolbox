@@ -107,7 +107,22 @@
 
 ### 四、出处与许可
 
-方法来自 B 站 UP 主「水芙的达芬奇」的三条视频，链接与 BibTeX 引用见 [VIDEO-CONTENT.md](video-handoff/VIDEO-CONTENT.md)。**本仓库不发明任何方法**，只做结构化整理、逐帧核对，并把"为什么报 FULL"讲清楚。文字内容 CC BY-SA 4.0（原视频与截图版权归原作者）。
+方法来自 B 站 UP 主「水芙的达芬奇」的三条视频，链接与 BibTeX 引用见 [VIDEO-CONTENT.md](video-handoff/VIDEO-CONTENT.md)。**本仓库不发明任何方法**，只做结构化整理、逐帧核对，并把"为什么报 FULL"讲清楚。
+
+- **代码**（`toolbox/` 下的 ps1 / bat / py / C# 源码及 GUI）：**MIT License**，见仓库根目录 [LICENSE](LICENSE)。
+- **文字内容**（README、文档、逐字稿、分镜）：**CC BY-SA 4.0**（原视频与截图版权归原作者）。
+- **第三方驱动与工具**：本工具箱不打包、不修改下列项目的代码，仅在运行时调用或引导安装；它们各自独立授权：
+  - [MTT VDD](https://github.com/VirtualDrivers/Virtual-Display-Driver) — MIT
+  - [Zako VDD](https://github.com/qiin2333/zako-vdd) — MIT
+  - `nefconw`（用于静默补装 MTT）— MIT，许可全文见 [toolbox/tools/nefcon-LICENSE.txt](toolbox/tools/nefcon-LICENSE.txt)
+  - Sunshine / Foundation Sunshine、WebView2、DaVinci Resolve 等外部项目各遵循其原协议，不因本仓库授权而改变。
+
+### 五、致谢 · 虚拟显示器上游
+
+本工具箱支持两种虚拟显示器方案，分别站在两个优秀开源项目的肩膀上。感谢它们让"无显示输出算力卡 + 虚拟屏"成为可能：
+
+- **改版路线**：虚拟显示器来自 [Zako VDD](https://github.com/qiin2333/zako-vdd)，由 [Foundation Sunshine](https://github.com/AlkaidLab/foundation-sunshine) 内置集成。感谢二者对 HDR 虚拟显示与串流共存的支持。
+- **官方路线**：虚拟显示器来自 [MTT VDD](https://github.com/VirtualDrivers/Virtual-Display-Driver)，配合官方原版 [Sunshine](https://github.com/LizardByte/Sunshine) 使用。感谢二者提供独立、通用的虚拟显示器方案。
 
 ---
 
@@ -207,4 +222,19 @@ In one line: **UU makes the card disappear; we make the screen go offline.** The
 
 ### 4. Credit and license
 
-The method comes from three videos by Bilibili creator 水芙的达芬奇; links and BibTeX citations are in [VIDEO-CONTENT.md](video-handoff/VIDEO-CONTENT.md). **This repo invents no method** — it only structures and frame-checks the material, and explains "why FULL happens". Text content CC BY-SA 4.0 (original videos and screenshots remain the property of the original author).
+The method comes from three videos by Bilibili creator 水芙的达芬奇; links and BibTeX citations are in [VIDEO-CONTENT.md](video-handoff/VIDEO-CONTENT.md). **This repo invents no method** — it only structures and frame-checks the material, and explains "why FULL happens".
+
+- **Code** (ps1 / bat / py / C# sources and GUI under `toolbox/`): **MIT License**, see [LICENSE](LICENSE) at the repository root.
+- **Text content** (README, docs, transcript, storyboard): **CC BY-SA 4.0** (original videos and screenshots remain the property of the original author).
+- **Third-party drivers and tools**: This toolbox does not bundle or modify their code; it only invokes or guides their installation at runtime. Each keeps its own license:
+  - [MTT VDD](https://github.com/VirtualDrivers/Virtual-Display-Driver) — MIT
+  - [Zako VDD](https://github.com/qiin2333/zako-vdd) — MIT
+  - `nefconw` (used to silently install MTT) — MIT, full text at [toolbox/tools/nefcon-LICENSE.txt](toolbox/tools/nefcon-LICENSE.txt)
+  - Sunshine / Foundation Sunshine, WebView2, DaVinci Resolve and other external projects follow their original licenses, unaffected by this repository's license.
+
+### 5. Credits · virtual display upstreams
+
+This toolbox supports two virtual display options, each standing on the shoulders of great open-source projects. Thanks to them for making "headless compute card + virtual screen" possible:
+
+- **Fork track**: the virtual display comes from [Zako VDD](https://github.com/qiin2333/zako-vdd), bundled inside [Foundation Sunshine](https://github.com/AlkaidLab/foundation-sunshine) — thanks to both for HDR virtual displays and streaming coexistence.
+- **Official track**: the virtual display comes from [MTT VDD](https://github.com/VirtualDrivers/Virtual-Display-Driver), paired with upstream [Sunshine](https://github.com/LizardByte/Sunshine) — thanks to both for a standalone, general-purpose virtual display.
