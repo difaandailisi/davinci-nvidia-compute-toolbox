@@ -173,7 +173,7 @@
 - **致命坑坐实**：doctor 报 `NOT ok`，缺 `encoder:libx264` + 5 个滤镜。H.264 **软件编码不可用**。
 - **但有救**：本机有 `h264_nvenc`（V100 硬编，首选）、`libopenh264`（CPU 备选）。导出走 nvenc 即可。
 - **MCP 可见性**：手改 mcp.json 不热加载；需重启 WorkBuddy + 连接器页点"信任"才生效。
-- 工具链完整清单：`C:\Users\33607\WorkBuddy\2026-12-06-19-42-18\VIDEO-AI-TOOLKIT.md`。
+- 工具链完整清单：`<工作目录>\<会话目录>\VIDEO-AI-TOOLKIT.md`。
 
 ---
 
