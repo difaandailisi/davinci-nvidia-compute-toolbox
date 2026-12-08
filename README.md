@@ -1,3 +1,8 @@
+> 🚀 **新版已迁移**：C# .NET 8 重写版在 [new-net8-davinci-nvidia-compute-toolbox](https://github.com/difaandailisi/new-net8-davinci-nvidia-compute-toolbox)。本仓库保留脚本版作为存档，继续可用。
+>
+> ---
+>
+
 <div align="center">
 
 # 达芬奇算力卡工具箱 · DaVinci Compute Card Toolbox
