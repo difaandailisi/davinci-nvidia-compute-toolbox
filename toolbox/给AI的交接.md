@@ -111,4 +111,4 @@ VDD工具箱/
 - 改**按钮做什么** → `GUI/MainForm.cs` 的 `Actions` 字典（按钮名 → 脚本 + 参数）。
 - 改**启动时序/判据** → `launch.ps1`。
 - 改**检测/公共函数** → `lib/common.ps1`。
-- 改完**必须**：`dotnet publish`（用 `C:\Users\33607\AppData\Local\Temp\dotnet-sdk-portable\dotnet.exe`，`SelfContained=true`）→ 替换根目录 exe；ps1 语法校验 `[System.Management.Automation.Language.Parser]::ParseFile`；BAT 纯 ASCII 校验。
+- 改完**必须**：`dotnet publish`（用 `<临时目录>\dotnet-sdk-portable\dotnet.exe`，`SelfContained=true`）→ 替换根目录 exe；ps1 语法校验 `[System.Management.Automation.Language.Parser]::ParseFile`；BAT 纯 ASCII 校验。
