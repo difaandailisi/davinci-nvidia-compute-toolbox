@@ -21,9 +21,9 @@
 - **GPU 排查线（背景，已完成，无需再做）**：已找到并验证 VDD 方案——`DisplaySwitch /external` 让物理屏离线 → 启动 Resolve → GL context 钉在 V100 → 等第 4 个 shared context → `/extend` 恢复双屏。检测器判定 `SAME-GPU-NVIDIA / verdict=OK`，播放验证通过。一键脚本 `..\resolve-v100-start.ps1` 已封装并实测 SUCCESS。
 - **科普内容线**：已产出完整的四段式因果链讲解（假 FULL 根因 / GL 落点由启动瞬间在线屏决定 / 三方时序 / 四条失败路），已画过 4 张图解 + 1 张六段式情绪曲线图，但**都是对话内联渲染，没有存成文件**（见第 6 节）。用户 21:05 又把完整串讲逐字稿贴回对话，已落盘到 `VIDEO-CONTENT.md` 的 L/M/N 三节，**原理、前提、原因、结论都已锁死**，下一个 AI 不要自行重写。
 - **视频工具线（刚装好，已核对）**：
-  - `ffmpeg-skill` MCP 已安装：目录 `C:\Users\33607\.workbuddy\skills\ffmpeg-skill\`（含 SKILL.md / mcp / scripts / templates），入口 `mcp\server.py` 存在。
-  - `kinocut` MCP 已安装：`kino.exe` 在 `C:\Users\33607\.workbuddy\binaries\python\versions\3.13.12\Scripts\`。
-  - 两者均已写入 `C:\Users\33607\.workbuddy\mcp.json`（20:48:55 修改），路径核对全部存在。
+  - `ffmpeg-skill` MCP 已安装：目录 `<用户目录>\.workbuddy\skills\ffmpeg-skill\`（含 SKILL.md / mcp / scripts / templates），入口 `mcp\server.py` 存在。
+  - `kinocut` MCP 已安装：`kino.exe` 在 `<用户目录>\.workbuddy\binaries\python\versions\3.13.12\Scripts\`。
+  - 两者均已写入 `<用户目录>\.workbuddy\mcp.json`（20:48:55 修改），路径核对全部存在。
   - 本机还有：剪映专业版 11.3、Premiere Pro 2025、AE 2026、Media Encoder 2026、达芬奇 20.3、ffmpeg n8.1.3（C:\ffmpeg\bin\）、Node 22、Python 3.14。
 
 ## 3. 关键决策
@@ -38,15 +38,15 @@
 | `HANDOFF.md` | 新增 / 21:06 修正 | 本交接文档；修正录屏盘点错误，加入"勿再搜两个目录"约束 |
 | `VIDEO-CONTENT.md` | 21:06 扩充 | 新增 L 完整串讲逐字稿（用户已确认版）、M 表达红线 9 处、N 边界问答。**防止下一个 AI 讲错的核心** |
 | `diagram-1~4-*.svg` | 21:10 新增 | 四张原理图解已落盘并通过 XML 校验；不用重画，见 `START-HERE.md` 第 3 节 |
-| `C:\Users\33607\.workbuddy\mcp.json` | 已被修改（非本次会话，20:48:55） | 加入 `ffmpeg-skill` 与 `kinocut` 两个 MCP 条目 |
+| `<用户目录>\.workbuddy\mcp.json` | 已被修改（非本次会话，20:48:55） | 加入 `ffmpeg-skill` 与 `kinocut` 两个 MCP 条目 |
 | `..\resolve-v100-start.ps1` | 前期已改 | V100 一键启动脚本（含提示层），本次会话未动 |
 | `..\preflight-check.ps1` | 前期已改 | 换机前检脚本，本次会话未动 |
 
 ## 5. 验证结果
 - **已核对**（2026-12-06 20:53）：`ffmpeg-skill/mcp/server.py` 存在；`skills/ffmpeg-skill/` 含完整 SKILL.md/mcp/scripts/templates；`kino.exe` 存在；mcp.json 两个条目路径均指向真实文件。
 - **已核对**：工作目录内无 mp4；`shots/` 下有 1269 张 png（检测脚本逐帧截图，大量重复帧，不是视频素材）；四张图解的 svg/png 未落盘。
-- **已定位（2026-12-06 21:00 用 Everything 精确搜索）**：两段真实录屏确实存在——`F:\影之刃\Honor Share\SVID_20261206_164718_1.mp4`（成功，59,724,393 B，215.9 秒，H264+ AAC，1920×1280）、`F:\影之刃\Honor Share\SVID_20261206_164041_1.mp4`（失败，90,873,291 B，389.6 秒，同分辨率）。之前写"录屏素材缺失"是搜索范围不对，已纠正。
-- **用户明确要求**：不要再搜索 `F:\影之刃\Honor Share` 与 `C:\Users\33607\Pictures\Screenshots` 这两个目录。上面路径是已找到的结果，直接用即可，不要继续深挖。
+- **已定位（2026-12-06 21:00 用 Everything 精确搜索）**：两段真实录屏确实存在——`<录屏目录>\SVID_20261206_164718_1.mp4`（成功，59,724,393 B，215.9 秒，H264+ AAC，1920×1280）、`<录屏目录>\SVID_20261206_164041_1.mp4`（失败，90,873,291 B，389.6 秒，同分辨率）。之前写"录屏素材缺失"是搜索范围不对，已纠正。
+- **用户明确要求**：不要再搜索 `<录屏目录>` 与 `<截图目录>` 这两个目录。上面路径是已找到的结果，直接用即可，不要继续深挖。
 - **未验证**：`ffmpeg-skill` 与 `kinocut` 的 MCP 是否已在 WorkBuddy 里成功"信任/启用"、能否被实际调用——路径存在不等于可用。新会话需实测一次 `tools/list` 或跑一个 probe。
 - **已落盘（21:10）**：4 张原理图解已重画为 `diagram-1-fake-full.svg` ~ `diagram-4-failures.svg`，XML 校验通过，见 `START-HERE.md` 第 3 节。
 
@@ -67,7 +67,7 @@
 ## 8. 运行命令
 ```bash
 # 核对 ffmpeg-skill MCP 是否可调用（新会话实测）
-python "C:\Users\33607\.workbuddy\skills\ffmpeg-skill\mcp\server.py" --list
+python "<用户目录>\.workbuddy\skills\ffmpeg-skill\mcp\server.py" --list
 
 # ffmpeg 环境自检
 C:\ffmpeg\bin\ffmpeg.exe -version
