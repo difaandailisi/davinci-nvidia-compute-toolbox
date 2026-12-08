@@ -252,11 +252,11 @@ git-fetch-with-cli = true
 用户机器**没有 Visual Studio / Windows SDK**，用 GNU toolchain + 完整 MinGW-w64 便携版：
 
 ```bash
-export PATH="/c/Users/33607/.cargo/bin:$PATH"
+export PATH="/c/Users/<用户名>/.cargo/bin:$PATH"
 # rustup 自带 self-contained 工具链缺 as.exe，dlltool 会 CreateProcess 失败；
 # 必须用完整 MinGW（WinLibs 便携版解压在 C:/wbh-build/mingw/mingw64）
 export PATH="/c/wbh-build/mingw/mingw64/bin:$PATH"
-cd "C:/Users/33607/Documents/达芬奇 计算卡 full修复 工具箱"
+cd "C:/Users/<用户名>/Documents/<项目目录>"
 
 # ⚠️ CARGO_TARGET_DIR 必须指到纯 ASCII 路径！
 # 否则 MinGW 的 ld 无法处理中文目录名，报 "cannot open output file ...\xb4\xef\xb7\xd2..."
