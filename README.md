@@ -1,3 +1,8 @@
+> [!CAUTION]
+> ⚠️ **重大使用警告（旧版脚本工具箱）**：本工具箱消除"假的 GPU memory is full"的**关键前提**是——**必须让 AI 识别当前设备标识并更改**：把虚拟显示驱动伪装成算卡型号（即 `vdd_settings.xml` 里的 `friendlyname`），**使 OpenGL 回落到计算卡上运行**。算（CUDA）与显（OpenGL）若不在同一张卡，跨卡 interop 握手失败，会直接导致**黑屏、红字 / 大字错误警告、假的显存已满**。完成该设备标识更改前请勿盲目启动，否则可能一开就黑屏。
+>
+> ⚠️ **CRITICAL USAGE WARNING (legacy script edition)**: The key prerequisite for fixing the fake "GPU memory is full" error is to **have AI identify and change the current device identifier** — spoof the virtual display driver as the compute-card model (`friendlyname` in `vdd_settings.xml`) so that **OpenGL falls back onto the compute card**. If CUDA and OpenGL land on different cards, cross-card interop fails and you get **black screen, red / large error warnings, and a fake "VRAM full"**. Do not launch blindly before this identifier change is made, or the screen may go black immediately.
+
 > 🚀 **新版已迁移**：C# .NET 8 重写版在 [new-net8-davinci-nvidia-compute-toolbox](https://github.com/difaandailisi/new-net8-davinci-nvidia-compute-toolbox)。本仓库保留脚本版作为存档，继续可用。
 >
 > ---
