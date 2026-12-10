@@ -35,10 +35,11 @@ namespace DaVinciToolbox.GUI
             ["全自动启动"]    = ("auto.ps1",                    "-Auto -NoPause -NoSound",      false),
             ["无头串流启动"]  = ("headless-stream.ps1",         "-Auto -NoPause",              false),
             ["退出串流模式"]  = ("headless-stream.ps1",         "-ExitMode -NoPause",          true),
-            ["直接启动"]      = ("launch.ps1",                  "-NoSound -NoPause",           false),
+            ["直接启动"]      = ("launch.ps1",                  "-Auto -NoSound -NoPause",     false),
             ["一键向导"]      = ("wizard.ps1",                  "",                            false),
             ["黑屏提示预览"]  = ("launch.ps1",                  "-Preview -NoPause",           false),
             ["环境检测"]      = ("detect.ps1",                  "-NoPause",                    false),
+            // 2026-12-11 新增的 GL/LCD 探测注册入口已按用户要求隐藏（launch.ps1 内仍静默执行注册，界面不显示）。
             ["检测 Sunshine 的 Zako"] = ("inspect-sunshine-zako.ps1", "-NoPause",              false),
             ["虚拟屏开关"]    = ("control.ps1",                 "",                            false),
             ["Zako 控制"]     = ("zako.ps1",                    "",                            false),
@@ -82,13 +83,31 @@ namespace DaVinciToolbox.GUI
             InitializeWebView();
         }
 
-        /// <summary>从 exe 位置向上找工具箱根目录（有 GUI原型.html 的那层）。</summary>
+        /// <summary>找工具箱根目录（有 GUI原型.html 的那层）。
+        /// 多起点 + 8 层：兼容①正式单文件 EXE 在根目录；②build 产物在 bin\Debug\net8.0-windows\win-x64（向上 5 层）；
+        /// ③单文件自解压导致 BaseDirectory 指向临时目录时，用 EXE 真实路径兜底。
+        /// </summary>
         private string FindToolboxRoot()
         {
-            var dir = new DirectoryInfo(AppDomain.CurrentDomain.BaseDirectory);
-            for (int i = 0; i < 4 && dir != null; i++, dir = dir.Parent)
+            var starts = new List<string>();
+            try { starts.Add(AppDomain.CurrentDomain.BaseDirectory); } catch { }
+            try
             {
-                if (File.Exists(Path.Combine(dir.FullName, "GUI原型.html"))) return dir.FullName;
+                var mod = Process.GetCurrentProcess().MainModule;
+                if (mod != null && !string.IsNullOrEmpty(mod.FileName))
+                    starts.Add(Path.GetDirectoryName(mod.FileName));
+            }
+            catch { }
+            try { starts.Add(Environment.CurrentDirectory); } catch { }
+
+            foreach (var start in starts)
+            {
+                if (string.IsNullOrEmpty(start)) continue;
+                var dir = new DirectoryInfo(start);
+                for (int i = 0; i < 8 && dir != null; i++, dir = dir.Parent)
+                {
+                    if (File.Exists(Path.Combine(dir.FullName, "GUI原型.html"))) return dir.FullName;
+                }
             }
             return AppDomain.CurrentDomain.BaseDirectory;
         }

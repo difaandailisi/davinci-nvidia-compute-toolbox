@@ -16,6 +16,9 @@ function Pause-BeforeExit {
 }
 
 . (Join-Path $PSScriptRoot 'lib\common.ps1')
+# 2026-12-11：启动前只读体检（设备/ICD指向/GL落点/Resolve进程），不改启动路线
+. (Join-Path $PSScriptRoot 'lib\preflight.ps1')
+try { Show-Preflight } catch { Warn ('启动前体检异常（忽略，不影响启动）：' + $_.Exception.Message) }
 . (Join-Path $PSScriptRoot 'lib\play-clean.ps1')
 
 $root = Get-ToolboxRoot

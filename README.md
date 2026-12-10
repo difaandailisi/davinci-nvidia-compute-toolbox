@@ -1,20 +1,4 @@
-> [!CAUTION]
-> ⚠️ **重大使用警告（旧版脚本工具箱）**：本工具箱消除"假的 GPU memory is full"的**关键前提**是——**必须让 AI 识别当前设备标识并更改**：把虚拟显示驱动伪装成算卡型号（即 `vdd_settings.xml` 里的 `friendlyname`），**使 OpenGL 回落到计算卡上运行**。算（CUDA）与显（OpenGL）若不在同一张卡，跨卡 interop 握手失败，会直接导致**黑屏、红字 / 大字错误警告、假的显存已满**。完成该设备标识更改前请勿盲目启动，否则可能一开就黑屏。
->
-> ⚠️ **CRITICAL USAGE WARNING (legacy script edition)**: The key prerequisite for fixing the fake "GPU memory is full" error is to **have AI identify and change the current device identifier** — spoof the virtual display driver as the compute-card model (`friendlyname` in `vdd_settings.xml`) so that **OpenGL falls back onto the compute card**. If CUDA and OpenGL land on different cards, cross-card interop fails and you get **black screen, red / large error warnings, and a fake "VRAM full"**. Do not launch blindly before this identifier change is made, or the screen may go black immediately.
-
-> [!IMPORTANT]
-> 💡 **优先推荐：先用 `select_default_GPU` 把你的计算卡注册为 OpenGL / LCD 卡**：在按本工具箱启动前，强烈建议先借助开源项目 [select_default_GPU](https://github.com/nethe-GitHub/select_default_GPU) 把计算卡设为默认 OpenGL 渲染卡与显示（LCD）卡。做法：下载仓库里的 `select_default_GPU.bat`，**右键以管理员身份运行**，按提示选择你的计算卡，工具会生成对应的批处理文件（文件名以显卡描述首字母结尾，如 `select_GL_*.bat` / `select_DX_*.bat`），直接运行即可把 OpenGL / DirectX 默认卡指向该卡。
-> - OpenGL 脚本会改注册表，需管理员权限，且**首次修改后要重启**才生效；
-> - 若装了 OpenCL™/OpenGL® 兼容包（GLOn12），它优先级更高、需先卸载，否则此法的 ICD 备选不生效；
-> - 该方法无法加载 Intel 核显的 OpenGL ICD（对 Tesla / CMP 计算卡不受影响）。
->
-> 💡 **Highly recommended first step — register your compute card as the OpenGL / LCD GPU with `select_default_GPU`**: Before launching this toolbox, first use the open-source [select_default_GPU](https://github.com/nethe-GitHub/select_default_GPU) to set your compute card as the default OpenGL renderer and display (LCD) GPU. Download `select_default_GPU.bat`, **run it as Administrator**, pick your compute card, and it generates matching batch files (named after the first letter of the GPU description, e.g. `select_GL_*.bat` / `select_DX_*.bat`); run them to point OpenGL / DirectX at that card.
-> - The OpenGL batch edits the registry (admin required) and needs a **reboot on first use**;
-> - Uninstall the OpenCL™/OpenGL® Compatibility Pack (GLOn12) first, or the ICD fallback won't work;
-> - It cannot load Intel iGPU OpenGL ICD this way (no impact on Tesla / CMP compute cards).
-
-> 🚀 **新版已迁移**：C# .NET 8 重写版在 [new-net8-davinci-nvidia-compute-toolbox](https://github.com/difaandailisi/new-net8-davinci-nvidia-compute-toolbox)。本仓库保留脚本版作为存档，继续可用。
+> 🚀 **建议所有用户迁移到新版**：本仓库是早期脚本/GUI 版，保留作为存档与原理参考；功能更完整、维护更活跃的 C# .NET 8 重写版在 [new-net8-davinci-nvidia-compute-toolbox](https://github.com/difaandailisi/new-net8-davinci-nvidia-compute-toolbox)。新用户请直接用新版。
 >
 > ---
 >
@@ -38,7 +22,7 @@
 
 > 🧰 **可直接用的工具箱已开源**：完整 BAT/ps1/GUI 源码在 [`toolbox/`](toolbox/) 目录。
 > 双显卡（物理显示卡 + headless NVIDIA 算卡）机器上一键消除假 FULL：自动配屏 → 启动达芬奇 → 就绪后恢复物理屏 → 播完清屏。
-> 新手看 [`工具说明.md`](toolbox/工具说明.md)，开发者/AI 看 [`给AI的交接.md`](toolbox/给AI的交接.md)（含分级阅读清单，省 token）。
+> 新手看 [`工具说明.md`](toolbox/工具说明.md)，要重新编译 GUI 看 [`GUI/编译说明.txt`](toolbox/GUI/编译说明.txt)。
 
 这是一份关于**无头计算卡（没有视频输出接口）跑达芬奇**的整理：一张 V100 负责算、一张显示卡负责显，两者错位就会弹出假的 "GPU memory is full"。本仓库收录完整的成因分析、解决方案、真实日志证据，以及一条 6–8 分钟科普视频的逐字稿与分镜。
 
@@ -70,7 +54,6 @@
 
 | 文件 | 给谁看 |
 |---|---|
-| [`给AI的交接.md`](toolbox/给AI的交接.md) | 开发者 / AI：技术入口、分级阅读清单、铁律与已知坑 |
 | [`工具说明.md`](toolbox/工具说明.md) | 用户：硬件前提、每个菜单项、串流共存、故障排查 |
 | [`GUI/编译说明.txt`](toolbox/GUI/编译说明.txt) | 要重新编译 GUI 的人：.NET 8 SDK、命令、技术坑 |
 
@@ -153,7 +136,7 @@
 
 > 🧰 **Ready-to-use toolbox is open-sourced**: full BAT/ps1/GUI source in [`toolbox/`](toolbox/).
 > For dual-GPU machines (display card + headless NVIDIA compute card): one-click fix for fake FULL — auto virtual display → launch Resolve → restore physical screen when ready → clean up after playback.
-> Users: [`工具说明.md`](toolbox/工具说明.md). Developers/AI: [`给AI的交接.md`](toolbox/给AI的交接.md) (tiered reading list, saves tokens).
+> Users: [`工具说明.md`](toolbox/工具说明.md). To rebuild the GUI: [`GUI/编译说明.txt`](toolbox/GUI/编译说明.txt).
 
 A hands-on collection about **running DaVinci Resolve on headless compute cards** (GPUs with no video output). One V100 does the computing, a display card does the drawing — when they are mismatched, Resolve pops up a fake "GPU memory is full". This repo documents the root cause, the fix, real log evidence, and the script/storyboard for a 6–8 minute explainer video.
 
@@ -185,7 +168,6 @@ A hands-on collection about **running DaVinci Resolve on headless compute cards*
 
 | File | For |
 |---|---|
-| [`给AI的交接.md`](toolbox/给AI的交接.md) | Developers / AI: technical entry point, tiered reading list, iron rules and known traps |
 | [`工具说明.md`](toolbox/工具说明.md) | Users: hardware prerequisites, every menu item, streaming coexistence, troubleshooting |
 | [`GUI/编译说明.txt`](toolbox/GUI/编译说明.txt) | Anyone recompiling the GUI: .NET 8 SDK, commands, technical traps |
 

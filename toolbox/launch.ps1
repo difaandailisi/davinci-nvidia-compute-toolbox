@@ -14,6 +14,9 @@ param(
 )
 
 . (Join-Path $PSScriptRoot 'lib\common.ps1')
+# 2026-12-11：启动前只读体检（设备/ICD指向/GL落点/Resolve进程），不改启动路线
+. (Join-Path $PSScriptRoot 'lib\preflight.ps1')
+try { Show-Preflight -SkipGlProbe } catch { Warn ('启动前体检异常（忽略，不影响启动）：' + $_.Exception.Message) }
 . (Join-Path $PSScriptRoot 'lib\window.ps1')
 . (Join-Path $PSScriptRoot 'lib\timing.ps1')
 
@@ -21,6 +24,9 @@ $resolveExe = (Find-ResolveExe | Select-Object -First 1)
 $displaySwitch = Join-Path $env:WINDIR 'System32\DisplaySwitch.exe'
 $logPath = Join-Path $env:APPDATA 'Blackmagic Design\DaVinci Resolve\Support\logs\davinci_resolve.log'
 $resultPath = Join-Path (Get-ToolboxRoot) 'launch-last-result.txt'
+# 先作废上次结果，再开始本次流程。否则任何前置失败（含 ICD 预检）提前 return，
+# quick.ps1 会读到上一次的 VERDICT=SUCCESS 并误清虚拟屏（老脚本原本的隐蔽坑）。
+@('VERDICT=RUNNING', 'REASON=本次启动已开始，尚未产生最终判定') | Set-Content $resultPath -Encoding UTF8
 $guardPaths = Get-GuardPaths
 
 # 超时上限：显式 -WaitSeconds 优先；否则用本机实测固化值；都没有就 150 秒保守起步。
@@ -235,6 +241,26 @@ $managerReadySeconds = 0
 # 所以在 try 之前先给安全初值，try 内再用启动那一刻的真实时间覆盖。
 $blackStart = Get-Date
 
+# ===== 2026-12-11 GUI/脚本统一：切屏前只做检测 + 原厂备份（不写注册表）=====
+# 耗时较重的 DriverStore 扫描、WMI 拓扑查询、备份写文件都放在这里。
+# 预检失败 = 不切屏、不黑屏、不启动达芬奇；切屏后只做快速写入 + 回读。
+$lcdPrep = $null
+try {
+    . (Join-Path $PSScriptRoot 'lib\icd-register.ps1')
+    $lcdPrep = Prepare-LcdIcd
+    foreach ($ln in $lcdPrep.Log) { Info ('  [ICD预检] ' + $ln) }
+    if (-not $lcdPrep.Ok) {
+        Err ('LCD/ICD 预检失败，停止启动（不切屏、不黑屏）：' + $lcdPrep.Message)
+        if (-not $NoPause) { Pause-BeforeExit }
+        return
+    }
+    L ('LCD/ICD 预检就绪：' + $lcdPrep.Message)
+} catch {
+    Err ('LCD/ICD 预检异常，停止启动（不切屏、不黑屏）：' + $_.Exception.Message)
+    if (-not $NoPause) { Pause-BeforeExit }
+    return
+}
+
 try {
     # 黑屏前提示（物理屏还亮着）
     Show-Notice (Get-BlackScreenHint) -countdown 3
@@ -272,6 +298,23 @@ try {
     # 否则 Resolve 启动瞬间主屏还在显示卡，OpenGL 固化在 RX580 -> 假 FULL。
     # 曾把这里压到 1.2s 导致 GL 落错卡；恢复到 4s（与历史成功测试一致）。
     Start-Sleep -Milliseconds 4000
+
+    # ===== 2026-12-11 双保险：切屏完成、Resolve 启动前，快速注册 LCD（纯 PS 自包含）=====
+    # 老流程主路线仍是"虚拟屏挂算卡"落 GL；这里把亮机卡 ICD 注册到计算卡驱动，两条路线叠加互为兜底。
+    # 快路径：使用切屏前 Prepare-LcdIcd 的结果，黑屏期只做轻量复核 + 写值 + 回读，不再扫 DriverStore。
+    # 注册失败 = 停止启动（保守），return 会触发 finally 恢复物理屏。
+    try {
+        $icdReg = Register-LcdIcd -Prepared $lcdPrep
+        foreach ($ln in $icdReg.Log) { Info ('  [ICD] ' + $ln) }
+        if (-not $icdReg.Ok) {
+            Err ('LCD/ICD 注册失败，停止启动（避免带病运行）：' + $icdReg.Message)
+            return
+        }
+        L ('LCD/ICD 就绪：' + $icdReg.Message)
+    } catch {
+        Err ('LCD/ICD 注册环节异常，停止启动：' + $_.Exception.Message)
+        return
+    }
 
     # LED 心跳在后台跑，finally 里统一停掉
     L '黑屏提示已启动（ScrollLock 灯慢闪 = 脚本仍在工作；卡死请按 Ctrl+Shift+Alt+Q）'
