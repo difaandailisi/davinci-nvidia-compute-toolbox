@@ -3,6 +3,17 @@
 >
 > ⚠️ **CRITICAL USAGE WARNING (legacy script edition)**: The key prerequisite for fixing the fake "GPU memory is full" error is to **have AI identify and change the current device identifier** — spoof the virtual display driver as the compute-card model (`friendlyname` in `vdd_settings.xml`) so that **OpenGL falls back onto the compute card**. If CUDA and OpenGL land on different cards, cross-card interop fails and you get **black screen, red / large error warnings, and a fake "VRAM full"**. Do not launch blindly before this identifier change is made, or the screen may go black immediately.
 
+> [!IMPORTANT]
+> 💡 **优先推荐：先用 `select_default_GPU` 把你的计算卡注册为 OpenGL / LCD 卡**：在按本工具箱启动前，强烈建议先借助开源项目 [select_default_GPU](https://github.com/nethe-GitHub/select_default_GPU) 把计算卡设为默认 OpenGL 渲染卡与显示（LCD）卡。做法：下载仓库里的 `select_default_GPU.bat`，**右键以管理员身份运行**，按提示选择你的计算卡，工具会生成对应的批处理文件（文件名以显卡描述首字母结尾，如 `select_GL_*.bat` / `select_DX_*.bat`），直接运行即可把 OpenGL / DirectX 默认卡指向该卡。
+> - OpenGL 脚本会改注册表，需管理员权限，且**首次修改后要重启**才生效；
+> - 若装了 OpenCL™/OpenGL® 兼容包（GLOn12），它优先级更高、需先卸载，否则此法的 ICD 备选不生效；
+> - 该方法无法加载 Intel 核显的 OpenGL ICD（对 Tesla / CMP 计算卡不受影响）。
+>
+> 💡 **Highly recommended first step — register your compute card as the OpenGL / LCD GPU with `select_default_GPU`**: Before launching this toolbox, first use the open-source [select_default_GPU](https://github.com/nethe-GitHub/select_default_GPU) to set your compute card as the default OpenGL renderer and display (LCD) GPU. Download `select_default_GPU.bat`, **run it as Administrator**, pick your compute card, and it generates matching batch files (named after the first letter of the GPU description, e.g. `select_GL_*.bat` / `select_DX_*.bat`); run them to point OpenGL / DirectX at that card.
+> - The OpenGL batch edits the registry (admin required) and needs a **reboot on first use**;
+> - Uninstall the OpenCL™/OpenGL® Compatibility Pack (GLOn12) first, or the ICD fallback won't work;
+> - It cannot load Intel iGPU OpenGL ICD this way (no impact on Tesla / CMP compute cards).
+
 > 🚀 **新版已迁移**：C# .NET 8 重写版在 [new-net8-davinci-nvidia-compute-toolbox](https://github.com/difaandailisi/new-net8-davinci-nvidia-compute-toolbox)。本仓库保留脚本版作为存档，继续可用。
 >
 > ---
